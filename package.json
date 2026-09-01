@@ -1,0 +1,29 @@
+{
+  "name": "loom",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "bun run --cwd apps/app start",
+    "web": "bun run --cwd apps/app web",
+    "android": "bun run --cwd apps/app android",
+    "build:web": "bun run --cwd apps/app build:web",
+    "desktop": "bun run --cwd apps/desktop start",
+    "desktop:pack": "bun run --cwd apps/desktop pack",
+    "typecheck": "bun run --cwd apps/app typecheck && bun run typecheck:api",
+    "typecheck:api": "tsc -p tsconfig.api.json --noEmit",
+    "api": "bun run server/dev.ts",
+    "test": "bun test apps/app/src api server"
+  },
+  "dependencies": {
+    "@clerk/backend": "^3.8.1",
+    "@neondatabase/serverless": "^1.2.2"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/node": "^24.10.1",
+    "typescript": "^6.0.3"
+  }
+}
