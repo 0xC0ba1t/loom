@@ -1,0 +1,65 @@
+{
+  "expo": {
+    "name": "Loom",
+    "slug": "loom",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/images/icon.png",
+    "scheme": "loom",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#2A2118",
+    "primaryColor": "#B4553A",
+    "ios": {
+      "bundleIdentifier": "app.loom.moodboards",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Loom uses your photos to add images to moodboards."
+      }
+    },
+    "android": {
+      "package": "app.loom.moodboards",
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": true,
+      "adaptiveIcon": {
+        "backgroundColor": "#2A2118",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "output": "single",
+      "bundler": "metro",
+      "name": "Loom, pin up the pictures for your next project",
+      "favicon": "./assets/images/favicon.png",
+      "meta": {
+        "description": "A board you can zoom and drag. Pin photos, notes and colours. Start without an account, or sign in to save to one.",
+        "themeColor": "#2A2118"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#2A2118",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 96
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Loom uses your photos to add images to moodboards."
+        }
+      ],
+      "@clerk/expo"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
