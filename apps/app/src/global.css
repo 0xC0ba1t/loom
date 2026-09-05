@@ -42,3 +42,31 @@
   font-display: swap;
 }
 
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #2a2118;
+  color: #f3e9da;
+  font-family: 'Satoshi-Regular', ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overscroll-behavior-y: none;
+}
+
+#root {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Text selection and the caret follow the pin-red accent. */
+::selection {
+  background: rgba(210, 56, 43, 0.28);
+}
+input,
+textarea {
+  caret-color: #d2382b;
+}
+
