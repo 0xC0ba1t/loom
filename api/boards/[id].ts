@@ -102,3 +102,50 @@ export function sanitize(raw: unknown, id: string): Board | null {
   }
 }
 
+async function handler(request: Request) {
+  if (method(request) === 'OPTIONS') return preflight()
+
+  const auth = await authenticate(request)
+  if ('error' in auth) return fail(auth.error, auth.status)
+
+  if (!dbConfigured()) return fail('This backend has no database yet (DATABASE_URL missing).', 503)
+
+  const id = lastSegment(request)
+  if (!id || id === 'boards') return fail('Missing board id.', 400)
+
+  const verb = method(request)
+
+  try {
+    if (verb === 'GET') {
+      const board = await getBoard(auth.userId, id)
+      return board ? json({ board }) : fail('Board not found.', 404)
+    }
+
+    if (verb === 'PUT' || verb === 'POST') {
+      const body = await readJson<{ board?: unknown; baseRev?: number }>(request)
+      const board = sanitize(body?.board, id)
+      if (!board) return fail('That board payload is not valid.', 400)
+
+      const baseRev = Number.isFinite(body?.baseRev) ? Number(body?.baseRev) : 0
+      const result = await saveBoard(auth.userId, board, baseRev)
+      if (result === 'conflict') {
+        const fresh = await getBoard(auth.userId, id)
+        return json({ error: 'This board changed on another device.', board: fresh }, 409)
+      }
+      return json({ board: result.board })
+    }
+
+    if (verb === 'DELETE') {
+      await deleteBoard(auth.userId, id)
+      return json({ ok: true })
+    }
+
+    return fail('Method not allowed.', 405)
+  } catch (error) {
+    console.error('[loom] board request failed', verb, id, error)
+    return fail('Could not save that board right now.', 500)
+  }
+}
+
+/** Vercel's web-standard handler shape: an object with fetch(Request) => Response. */
+export default { fetch: handler }
