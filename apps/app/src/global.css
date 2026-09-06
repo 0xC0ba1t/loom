@@ -70,3 +70,39 @@ textarea {
   caret-color: #d2382b;
 }
 
+/* Keyboard focus is a pin-red ring everywhere. */
+:focus-visible {
+  outline: 2px solid #d2382b;
+  outline-offset: 2px;
+}
+
+/* Scrollbars are walnut, quiet and thin. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(243, 233, 218, 0.28) transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(243, 233, 218, 0.26);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+/* The cork surface: flat tone plus a faint dot grain. */
+.cork-grain {
+  background-image: radial-gradient(#b48d63 1.4px, transparent 1.8px);
+  background-size: 14px 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
