@@ -57,3 +57,31 @@ export async function getBoard(userId: string, id: string): Promise<Board | null
   return { ...row.data, id: row.id, name: row.name, rev: Number(row.rev) }
 }
 
+export type SaveResult = { board: Board; conflict?: boolean }
+
+/** Optimistic concurrency: the client sends the revision it started from. */
+export async function saveBoard(userId: string, board: Board, baseRev: number): Promise<SaveResult | 'conflict'> {
+  const existing = await getBoard(userId, board.id)
+  if (existing && Number(existing.rev ?? 0) > baseRev) return 'conflict'
+
+  const nextRev = Number(existing?.rev ?? 0) + 1
+  const stored: Board = { ...board, rev: nextRev }
+
+  await db()`
+    insert into loom_boards (id, user_id, name, data, rev, created_at, updated_at)
+    values (${board.id}, ${userId}, ${board.name}, ${JSON.stringify(stored)}::jsonb, ${nextRev},
+            to_timestamp(${board.createdAt} / 1000.0), now())
+    on conflict (id) do update set
+      name = excluded.name,
+      data = excluded.data,
+      rev = excluded.rev,
+      updated_at = now()
+    where loom_boards.user_id = ${userId}
+  `
+
+  return { board: stored }
+}
+
+export async function deleteBoard(userId: string, id: string) {
+  await db()`delete from loom_boards where user_id = ${userId} and id = ${id}`
+}
