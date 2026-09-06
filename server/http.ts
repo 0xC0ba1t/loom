@@ -28,3 +28,20 @@ export function preflight() {
   return new Response(null, { status: 204, headers: corsHeaders })
 }
 
+export async function readJson<T>(request: Request): Promise<T | null> {
+  try {
+    return (await request.json()) as T
+  } catch {
+    return null
+  }
+}
+
+export function method(request: Request) {
+  return request.method.toUpperCase()
+}
+
+/** Last path segment, e.g. /api/boards/b_123 -> b_123 */
+export function lastSegment(request: Request) {
+  const segments = new URL(request.url).pathname.split('/').filter(Boolean)
+  return decodeURIComponent(segments[segments.length - 1] ?? '')
+}
