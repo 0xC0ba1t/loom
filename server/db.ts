@@ -29,3 +29,31 @@ type Row = {
   updated_at: string
 }
 
+export async function listBoards(userId: string): Promise<Board[]> {
+  const rows = (await db()`
+    select id, name, data, rev, updated_at
+    from loom_boards
+    where user_id = ${userId}
+    order by updated_at desc
+  `) as Row[]
+
+  return rows.map((row) => ({
+    ...row.data,
+    id: row.id,
+    name: row.name,
+    rev: Number(row.rev),
+  }))
+}
+
+export async function getBoard(userId: string, id: string): Promise<Board | null> {
+  const rows = (await db()`
+    select id, name, data, rev, updated_at
+    from loom_boards
+    where user_id = ${userId} and id = ${id}
+    limit 1
+  `) as Row[]
+  const row = rows[0]
+  if (!row) return null
+  return { ...row.data, id: row.id, name: row.name, rev: Number(row.rev) }
+}
+
