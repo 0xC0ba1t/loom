@@ -56,3 +56,49 @@ function styleFields(value: Partial<Board['items'][number]>) {
   }
 }
 
+/** Keep stored boards predictable: sizes, counts and types are clamped. */
+export function sanitize(raw: unknown, id: string): Board | null {
+  const input = raw as Partial<Board> | null
+  if (!input || typeof input !== 'object') return null
+  if (input.id !== id) return null
+  if (typeof input.name !== 'string') return null
+  if (!Array.isArray(input.items)) return null
+  if (input.items.length > 500) return null
+
+  const items = input.items.slice(0, 500).map((item, index) => {
+    const value = item as Partial<Board['items'][number]>
+    const kind = ['image', 'note', 'text', 'swatch', 'shape', 'link', 'frame', 'connector'].includes(String(value.kind)) ? value.kind! : 'note'
+    return {
+      id: typeof value.id === 'string' ? value.id.slice(0, 80) : `item_${index}`,
+      kind,
+      x: Number.isFinite(value.x) ? Number(value.x) : 0,
+      y: Number.isFinite(value.y) ? Number(value.y) : 0,
+      w: Number.isFinite(value.w) ? Math.min(Math.max(Number(value.w), 1), 6000) : 200,
+      h: Number.isFinite(value.h) ? Math.min(Math.max(Number(value.h), 1), 6000) : 200,
+      rotation: Number.isFinite(value.rotation) ? Number(value.rotation) : 0,
+      src: typeof value.src === 'string' ? value.src.slice(0, 2_000_000) : undefined,
+      alt: typeof value.alt === 'string' ? value.alt.slice(0, 300) : undefined,
+      text: typeof value.text === 'string' ? value.text.slice(0, 5_000) : undefined,
+      color: typeof value.color === 'string' ? (value.color.slice(0, 20) as NoteColor) : undefined,
+      fontSize: Number.isFinite(value.fontSize) ? Number(value.fontSize) : undefined,
+      colors: Array.isArray(value.colors)
+        ? value.colors.filter((c): c is string => typeof c === 'string').slice(0, 12).map((c) => c.slice(0, 20))
+        : undefined,
+      ...styleFields(value),
+    }
+  })
+
+  return {
+    id,
+    name: input.name.slice(0, 120) || 'Untitled board',
+    createdAt: Number.isFinite(input.createdAt) ? Number(input.createdAt) : Date.now(),
+    updatedAt: Number.isFinite(input.updatedAt) ? Number(input.updatedAt) : Date.now(),
+    items,
+    camera: {
+      cx: Number.isFinite(input.camera?.cx) ? Number(input.camera?.cx) : 0,
+      cy: Number.isFinite(input.camera?.cy) ? Number(input.camera?.cy) : 0,
+      zoom: Number.isFinite(input.camera?.zoom) ? Math.min(Math.max(Number(input.camera?.zoom), 0.1), 4) : 1,
+    },
+  }
+}
+
