@@ -37,3 +37,35 @@ export type Item = {
   /** Attribution for pictures that came from a search (also shown as the caption). */
   credit?: string
 
+  /* ---- customisation (all optional; absent means the default look) */
+  opacity?: number // 0..1
+  locked?: boolean
+  hidden?: boolean
+  /** Corner radius in world units. */
+  radius?: number
+  borderWidth?: number
+  borderColor?: string
+  shadow?: 'none' | 'soft' | 'lifted'
+  flipX?: boolean
+  flipY?: boolean
+  /** image: how the picture sits in its frame. */
+  fit?: 'cover' | 'contain'
+  /** image: photo mount (white border, caption strip) on or off. Default on. */
+  mount?: boolean
+  /** image: caption shown on the mount. */
+  caption?: string
+  /** Show the push-pin. Default on for images, notes and swatches. */
+  pin?: boolean
+  filters?: ImageFilters
+  /** text and notes. */
+  textColor?: string
+  bold?: boolean
+  italic?: boolean
+  align?: 'left' | 'center' | 'right'
+  lineHeight?: number
+  tracking?: number
+  /** shape fill, or a background behind text. */
+  fill?: string
+  shapeKind?: 'rect' | 'ellipse'
+}
+
