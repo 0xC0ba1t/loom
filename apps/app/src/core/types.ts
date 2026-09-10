@@ -69,3 +69,43 @@ export type Item = {
   shapeKind?: 'rect' | 'ellipse'
 }
 
+/** 1 is neutral for brightness, contrast and saturate; 0 is neutral for the rest. */
+export type ImageFilters = {
+  brightness?: number
+  contrast?: number
+  saturate?: number
+  grayscale?: number
+  sepia?: number
+  blur?: number
+  hue?: number
+}
+
+export type Camera = { cx: number; cy: number; zoom: number }
+
+export type Board = {
+  id: string
+  name: string
+  createdAt: number
+  updatedAt: number
+  items: Item[]
+  camera: Camera
+  /** Server revision. Absent for boards that only exist on this device. */
+  rev?: number
+}
+
+export type Rect = { x: number; y: number; w: number; h: number }
+
+export type AgentMessage = {
+  id: string
+  role: 'user' | 'agent'
+  text: string
+  at: number
+}
+
+export type BoardSpec = {
+  title?: string
+  summary?: string
+  items: Item[]
+}
+
+export type SyncStatus = 'local' | 'idle' | 'syncing' | 'synced' | 'error'
