@@ -30,3 +30,21 @@ export const APP_ORIGIN =
   process.env.EXPO_PUBLIC_APP_ORIGIN?.trim().replace(/\/+$/, '') ||
   (typeof window !== 'undefined' && window.location?.origin ? window.location.origin : API_ORIGIN)
 
+export const CLERK_PUBLISHABLE_KEY = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim() ?? ''
+
+/** Set true once a Clerk publishable key is present. */
+export const AUTH_ENABLED = CLERK_PUBLISHABLE_KEY.length > 0
+
+export const BRAND = {
+  name: 'Loom',
+  tagline: 'Pin up the pictures for your next project.',
+  description: 'A board you can zoom and drag. Pin photos, notes and colours. Start without an account, or sign in to save to one.',
+  scheme: 'loom',
+} as const
+
+export const ENDPOINTS = {
+  health: `${API}/health`,
+  boards: `${API}/boards`,
+  board: (id: string) => `${API}/boards/${encodeURIComponent(id)}`,
+  agent: `${API}/agent`,
+} as const
