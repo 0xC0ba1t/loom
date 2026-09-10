@@ -63,3 +63,39 @@ export const space = {
   huge: 72,
 } as const
 
+/** Card stock has small corners. Nothing here is a pill. */
+export const radius = {
+  xs: 2,
+  sm: 4,
+  md: 6,
+  lg: 8,
+  xl: 10,
+} as const
+
+/** Weight-specific family names so web and native resolve identically. */
+export const font = {
+  light: 'Satoshi-Light',
+  regular: 'Satoshi-Regular',
+  medium: 'Satoshi-Medium',
+  bold: 'Satoshi-Bold',
+  black: 'Satoshi-Black',
+  italic: 'Satoshi-Italic',
+} as const
+
+export const type = {
+  display: { fontFamily: font.bold, fontSize: 46, lineHeight: 48, letterSpacing: -1.4 } as TextStyle,
+  h1: { fontFamily: font.bold, fontSize: 32, lineHeight: 36, letterSpacing: -0.8 } as TextStyle,
+  h2: { fontFamily: font.bold, fontSize: 23, lineHeight: 28, letterSpacing: -0.4 } as TextStyle,
+  h3: { fontFamily: font.bold, fontSize: 17, lineHeight: 23, letterSpacing: -0.2 } as TextStyle,
+  body: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, letterSpacing: 0 } as TextStyle,
+  bodySm: { fontFamily: font.regular, fontSize: 13.5, lineHeight: 19, letterSpacing: 0 } as TextStyle,
+  label: { fontFamily: font.medium, fontSize: 13, lineHeight: 17, letterSpacing: 0 } as TextStyle,
+  meta: {
+    fontFamily: font.medium,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0,
+    fontVariant: ['tabular-nums'],
+  } as TextStyle,
+} as const
+
