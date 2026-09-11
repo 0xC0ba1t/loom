@@ -99,3 +99,45 @@ export const type = {
   } as TextStyle,
 } as const
 
+export const motion = {
+  fast: 120,
+  base: 200,
+  slow: 360,
+  spring: { damping: 20, stiffness: 220, mass: 0.9 },
+} as const
+
+/** Shadows always carry an offset and blur: paper resting on cork. */
+export function shadow(level: 'sm' | 'md' | 'lg'): ViewStyle {
+  if (Platform.OS === 'web') {
+    const value =
+      level === 'sm'
+        ? '0 1px 1px rgba(36,29,21,0.28), 0 2px 4px -1px rgba(36,29,21,0.22)'
+        : level === 'md'
+          ? '0 2px 2px rgba(36,29,21,0.26), 0 8px 14px -4px rgba(36,29,21,0.30)'
+          : '0 4px 6px rgba(20,14,8,0.30), 0 22px 40px -10px rgba(20,14,8,0.50)'
+    return { boxShadow: value } as ViewStyle
+  }
+  const config = {
+    sm: { radius: 3, opacity: 0.3, offset: 1, elevation: 2 },
+    md: { radius: 8, opacity: 0.32, offset: 4, elevation: 5 },
+    lg: { radius: 18, opacity: 0.45, offset: 12, elevation: 12 },
+  }[level]
+  return {
+    shadowColor: '#140E08',
+    shadowOffset: { width: 0, height: config.offset },
+    shadowOpacity: config.opacity,
+    shadowRadius: config.radius,
+    elevation: config.elevation,
+  }
+}
+
+export const NOTE_HEX = {
+  butter: colors.noteButter,
+  blush: colors.noteBlush,
+  sky: colors.noteSky,
+  mint: colors.noteMint,
+  lilac: colors.noteLilac,
+  paper: colors.notePaper,
+} as const
+
+export { SWATCHES } from './palettes'
