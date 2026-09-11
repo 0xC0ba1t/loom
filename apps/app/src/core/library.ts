@@ -27,3 +27,22 @@ export const LIBRARY = {
 
 export type LibraryKey = keyof typeof LIBRARY
 
+export const LIBRARY_KEYS = Object.keys(LIBRARY) as LibraryKey[]
+
+export function isLibraryRef(src: string | undefined): src is `lib:${LibraryKey}` {
+  return !!src && src.startsWith('lib:') && src.slice(4) in LIBRARY
+}
+
+/** Resolve an item's image for <Image source>. */
+export function imageSource(item: Item): number | { uri: string } | null {
+  if (item.src?.startsWith('lib:')) {
+    const key = item.src.slice(4) as LibraryKey
+    return LIBRARY[key]?.source ?? null
+  }
+  if (item.src) return { uri: item.src }
+  return null
+}
+
+export function aspectOf(key: LibraryKey) {
+  return LIBRARY[key].w / LIBRARY[key].h
+}
