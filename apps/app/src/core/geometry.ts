@@ -92,3 +92,32 @@ export function snapMove(moving: Rect, others: Rect[], threshold: number): { dx:
   return { dx, dy, guides }
 }
 
+/* ---------------------------------------------------------------- resize/rotate */
+
+export type HandleId = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
+
+/** Handle position in the item's unrotated local frame, relative to its centre, as -1 / 0 / 1. */
+export const HANDLE_VEC: Record<HandleId, [number, number]> = {
+  nw: [-1, -1],
+  n: [0, -1],
+  ne: [1, -1],
+  e: [1, 0],
+  se: [1, 1],
+  s: [0, 1],
+  sw: [-1, 1],
+  w: [-1, 0],
+}
+
+export const HANDLE_IDS = Object.keys(HANDLE_VEC) as HandleId[]
+
+/**
+ * Resize one item by dragging a handle. The opposite handle stays fixed in the world, rotation
+ * is respected. `keepAspect` locks the ratio (corner handles only).
+ */
+export function resizeItem(start: Item, handle: HandleId, world: Pt, keepAspect: boolean, minSize = 24): Partial<Item> {
+  const [hx, hy] = HANDLE_VEC[handle]
+  const a = rad(start.rotation)
+  const cos = Math.cos(a)
+  const sin = Math.sin(a)
+  const c = center(start)
+
