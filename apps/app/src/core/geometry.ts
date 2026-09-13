@@ -121,3 +121,32 @@ export function resizeItem(start: Item, handle: HandleId, world: Pt, keepAspect:
   const sin = Math.sin(a)
   const c = center(start)
 
+  // Pointer in the item's start-local frame (origin at centre).
+  const dx = world.x - c.x
+  const dy = world.y - c.y
+  const lx = dx * cos + dy * sin
+  const ly = -dx * sin + dy * cos
+
+  // Anchor = the opposite handle, in local coords.
+  const ax = (-hx * start.w) / 2
+  const ay = (-hy * start.h) / 2
+
+  let w = hx === 0 ? start.w : Math.max(minSize, (lx - ax) * hx)
+  let h = hy === 0 ? start.h : Math.max(minSize, (ly - ay) * hy)
+
+  if (keepAspect && hx !== 0 && hy !== 0) {
+    const ratio = start.w / start.h
+    if (w / h > ratio) h = w / ratio
+    else w = h * ratio
+  }
+
+  // New centre in local coords: anchor + half the new size toward the handle.
+  const ncx = hx === 0 ? 0 : ax + (hx * w) / 2
+  const ncy = hy === 0 ? 0 : ay + (hy * h) / 2
+  const wx = c.x + ncx * cos - ncy * sin
+  const wy = c.y + ncx * sin + ncy * cos
+  return { x: Math.round(wx - w / 2), y: Math.round(wy - h / 2), w: Math.round(w), h: Math.round(h) }
+}
+
+export const normDeg = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180
+
