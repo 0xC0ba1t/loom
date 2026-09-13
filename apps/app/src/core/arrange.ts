@@ -70,3 +70,48 @@ export function matchSize(items: Item[], ids: string[], what: 'w' | 'h' | 'both'
   return patches
 }
 
+/** Lay the chosen items out in a tidy grid starting at their top-left. */
+export function gridArrange(items: Item[], ids: string[], gap = 28): Record<string, Partial<Item>> {
+  const chosen = items.filter((i) => ids.includes(i.id) && i.kind !== 'connector')
+  const patches: Record<string, Partial<Item>> = {}
+  const box = unionBounds(chosen)
+  if (!box || chosen.length < 2) return patches
+  const cols = Math.max(1, Math.round(Math.sqrt(chosen.length * (box.w / Math.max(box.h, 1)))))
+  const cellW = Math.max(...chosen.map((i) => i.w))
+  const rowH: number[] = []
+  chosen.forEach((i, n) => (rowH[Math.floor(n / cols)] = Math.max(rowH[Math.floor(n / cols)] ?? 0, i.h)))
+  chosen.forEach((i, n) => {
+    const r = Math.floor(n / cols)
+    const c = n % cols
+    const y = box.y + rowH.slice(0, r).reduce((a, b) => a + b + gap, 0)
+    patches[i.id] = { x: Math.round(box.x + c * (cellW + gap) + (cellW - i.w) / 2), y: Math.round(y), rotation: 0 }
+  })
+  return patches
+}
+
+/**
+ * Copies of items at an offset, with fresh ids. Connectors are kept only when both ends are copied
+ * too (and are re-pointed at the copies). Groups are copied as new groups.
+ */
+export function cloneItems(items: Item[], offset = 28): Item[] {
+  const ids = new Map(items.map((i) => [i.id, newId()]))
+  const groups = new Map<string, string>()
+  const out: Item[] = []
+  for (const i of items) {
+    if (i.kind === 'connector' && !(ids.has(i.from ?? '') && ids.has(i.to ?? ''))) continue
+    const copy: Item = { ...JSON.parse(JSON.stringify(i)), id: ids.get(i.id)!, x: i.x + offset, y: i.y + offset }
+    if (i.kind === 'connector') {
+      copy.from = ids.get(i.from!)
+      copy.to = ids.get(i.to!)
+      copy.x = i.x
+      copy.y = i.y
+    }
+    if (i.group) {
+      if (!groups.has(i.group)) groups.set(i.group, newId('g'))
+      copy.group = groups.get(i.group)
+    }
+    out.push(copy)
+  }
+  return out
+}
+
