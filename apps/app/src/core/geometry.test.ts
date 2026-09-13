@@ -35,3 +35,56 @@ describe('hit', () => {
   })
 })
 
+describe('resizeItem', () => {
+  test('dragging the south-east corner keeps the north-west fixed', () => {
+    const p = resizeItem(box(), 'se', { x: 200, y: 100 }, false)
+    expect(p).toEqual({ x: 0, y: 0, w: 200, h: 100 })
+  })
+  test('keepAspect holds the ratio', () => {
+    const p = resizeItem(box(), 'se', { x: 300, y: 60 }, true)
+    expect((p.w as number) / (p.h as number)).toBeCloseTo(2, 1)
+  })
+  test('cannot shrink below the minimum', () => {
+    const p = resizeItem(box(), 'se', { x: 2, y: 2 }, false)
+    expect(p.w).toBeGreaterThanOrEqual(24)
+    expect(p.h).toBeGreaterThanOrEqual(24)
+  })
+})
+
+describe('snapMove', () => {
+  test('snaps an edge to a nearby edge and reports a guide', () => {
+    const r = snapMove({ x: 103, y: 0, w: 50, h: 50 }, [{ x: 0, y: 0, w: 100, h: 50 }], 6)
+    expect(r.dx).toBe(-3)
+    expect(r.guides.some((g) => g.axis === 'x' && g.at === 100)).toBe(true)
+  })
+  test('does nothing when far away', () => {
+    expect(snapMove({ x: 500, y: 500, w: 10, h: 10 }, [{ x: 0, y: 0, w: 100, h: 50 }], 6)).toEqual({ dx: 0, dy: 0, guides: [] })
+  })
+})
+
+describe('connectors', () => {
+  const left = box({ id: 'l', x: 0, y: 0, w: 100, h: 100 })
+  const right = box({ id: 'r', x: 300, y: 0, w: 100, h: 100 })
+  test('edge point leaves the box toward the target', () => {
+    expect(edgePoint(left, { x: 1000, y: 50 })).toEqual({ x: 100, y: 50 })
+  })
+  test('connector joins edge to edge', () => {
+    const c = box({ id: 'c', kind: 'connector', from: 'l', to: 'r' })
+    const s = connectorShape(c, [left, right, c])!
+    expect(s.a.x).toBeCloseTo(100)
+    expect(s.b.x).toBeCloseTo(300)
+    expect(distToConnector({ x: 200, y: 52 }, s)).toBeLessThan(3)
+  })
+  test('a connector with a missing end has no shape', () => {
+    expect(connectorShape(box({ kind: 'connector', from: 'l', to: 'gone' }), [left])).toBeNull()
+  })
+  test('curved connectors bend away from the straight line', () => {
+    const s = connectorShape(box({ kind: 'connector', from: 'l', to: 'r', curve: true }), [left, right])!
+    expect(s.control).toBeDefined()
+    expect(Math.abs(s.mid.y - 50)).toBeGreaterThan(5)
+  })
+  test('segment distance', () => {
+    expect(distToSegment({ x: 5, y: 5 }, { x: 0, y: 0 }, { x: 10, y: 0 })).toBe(5)
+  })
+})
+
