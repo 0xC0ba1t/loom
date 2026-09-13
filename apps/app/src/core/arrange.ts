@@ -39,3 +39,34 @@ export function align(items: Item[], ids: string[], op: AlignOp): Record<string,
   return patches
 }
 
+/** Even gaps between the chosen items along one axis. */
+export function distribute(items: Item[], ids: string[], axis: 'h' | 'v'): Record<string, Partial<Item>> {
+  const chosen = items.filter((i) => ids.includes(i.id) && i.kind !== 'connector').map((i) => ({ i, b: bounds(i) }))
+  const patches: Record<string, Partial<Item>> = {}
+  if (chosen.length < 3) return patches
+  const key = axis === 'h' ? 'x' : 'y'
+  const len = axis === 'h' ? 'w' : 'h'
+  chosen.sort((a, b) => a.b[key] - b.b[key])
+  const start = chosen[0]!.b[key]
+  const end = chosen[chosen.length - 1]!.b[key] + chosen[chosen.length - 1]!.b[len]
+  const total = chosen.reduce((n, c) => n + c.b[len], 0)
+  const gap = (end - start - total) / (chosen.length - 1)
+  let cursor = start
+  for (const c of chosen) {
+    const delta = cursor - c.b[key]
+    if (delta) patches[c.i.id] = { [key]: Math.round(c.i[key] + delta) }
+    cursor += c.b[len] + gap
+  }
+  return patches
+}
+
+/** Give every chosen item the width and/or height of the first one. */
+export function matchSize(items: Item[], ids: string[], what: 'w' | 'h' | 'both'): Record<string, Partial<Item>> {
+  const chosen = items.filter((i) => ids.includes(i.id) && i.kind !== 'connector')
+  const patches: Record<string, Partial<Item>> = {}
+  const first = chosen[0]
+  if (!first) return patches
+  for (const i of chosen.slice(1)) patches[i.id] = what === 'w' ? { w: first.w } : what === 'h' ? { h: first.h } : { w: first.w, h: first.h }
+  return patches
+}
+
