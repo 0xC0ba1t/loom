@@ -74,3 +74,21 @@ export function extractPalette(data: ArrayLike<number>, count = 5): string[] {
   return out.map((o) => '#' + o.rgb.map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase())
 }
 
+/** Web and desktop: sample a picture's pixels and extract its palette. */
+export async function paletteFromUri(uri: string, count = 5): Promise<string[]> {
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const el = new window.Image()
+    el.crossOrigin = 'anonymous'
+    el.onload = () => resolve(el)
+    el.onerror = () => reject(new Error('Could not read that picture.'))
+    el.src = uri
+  })
+  const size = 56
+  const k = Math.min(1, size / Math.max(img.naturalWidth, img.naturalHeight))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(img.naturalWidth * k))
+  canvas.height = Math.max(1, Math.round(img.naturalHeight * k))
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+  return extractPalette(ctx.getImageData(0, 0, canvas.width, canvas.height).data, count)
+}
