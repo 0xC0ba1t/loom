@@ -55,3 +55,25 @@ async function request<T>(url: string, { method = 'GET', token, body, signal }: 
   return payload as T
 }
 
+export const api = {
+  health: () => request<{ ok: boolean }>(ENDPOINTS.health, {}),
+
+  listBoards: (token: string) => request<{ boards: Board[] }>(ENDPOINTS.boards, { token }),
+
+  saveBoard: (token: string, board: Board) =>
+    request<{ board: Board }>(ENDPOINTS.board(board.id), {
+      method: 'PUT',
+      token,
+      body: { board, baseRev: board.rev ?? 0 },
+    }),
+
+  deleteBoard: (token: string, id: string) =>
+    request<{ ok: true }>(ENDPOINTS.board(id), { method: 'DELETE', token }),
+
+  agent: (token: string, input: { prompt: string; library: string[]; boardTitle?: string }) =>
+    request<{ message: string; spec: BoardSpec }>(ENDPOINTS.agent, {
+      method: 'POST',
+      token,
+      body: input,
+    }),
+}
