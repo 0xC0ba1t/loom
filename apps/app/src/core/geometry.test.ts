@@ -88,3 +88,24 @@ describe('connectors', () => {
   })
 })
 
+describe('frames', () => {
+  test('lists the items whose centre is inside, skipping locked ones', () => {
+    const frame = box({ id: 'f', kind: 'frame', w: 400, h: 400 })
+    const inside = box({ id: 'in', x: 50, y: 50 })
+    const outside = box({ id: 'out', x: 500, y: 500 })
+    const locked = box({ id: 'lk', x: 60, y: 60, locked: true })
+    expect(frameContents(frame, [frame, inside, outside, locked]).map((i) => i.id)).toEqual(['in'])
+  })
+})
+
+describe('misc', () => {
+  test('normDeg wraps into -180..180', () => {
+    expect(normDeg(190)).toBe(-170)
+    expect(normDeg(-190)).toBe(170)
+    expect(normDeg(360)).toBe(0)
+  })
+  test('reading order goes row by row, left to right', () => {
+    const items = [box({ id: 'c', x: 0, y: 200 }), box({ id: 'b', x: 200, y: 0 }), box({ id: 'a', x: 0, y: 0 })]
+    expect(readingOrder(items).map((i) => i.id)).toEqual(['a', 'b', 'c'])
+  })
+})
