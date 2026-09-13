@@ -45,3 +45,42 @@ describe('align and distribute', () => {
   })
 })
 
+describe('groups', () => {
+  test('selecting one member selects the group', () => {
+    const g = groupItems([it('a'), it('b'), it('c')], ['a', 'b'])
+    expect(expandGroups(g, ['a']).sort()).toEqual(['a', 'b'])
+    expect(expandGroups(g, ['c'])).toEqual(['c'])
+  })
+  test('grouping fewer than two items does nothing', () => {
+    const l = [it('a')]
+    expect(groupItems(l, ['a'])).toBe(l)
+  })
+  test('ungroup clears the group', () => {
+    const g = groupItems([it('a'), it('b')], ['a', 'b'])
+    expect(ungroupItems(g, ['a', 'b']).every((i) => !i.group)).toBe(true)
+  })
+})
+
+describe('connectors and removal', () => {
+  test('removing an item removes its connectors', () => {
+    const list = [it('a'), it('b'), it('c'), makeConnector('a', 'b'), makeConnector('b', 'c')]
+    const out = withoutItems(list, ['a'])
+    expect(out.filter((i) => i.kind === 'connector')).toHaveLength(1)
+    expect(out.find((i) => i.kind === 'connector')?.from).toBe('b')
+  })
+  test('cloning keeps a connector only when both ends are cloned, and re-points it', () => {
+    const list = [it('a'), it('b'), makeConnector('a', 'b')]
+    const both = cloneItems(list)
+    const conn = both.find((i) => i.kind === 'connector')!
+    expect(ids(both).includes(conn.from!)).toBe(true)
+    expect(conn.from).not.toBe('a')
+    expect(cloneItems([list[0]!, list[2]!]).some((i) => i.kind === 'connector')).toBe(false)
+  })
+  test('cloned groups get a new group id', () => {
+    const g = groupItems([it('a'), it('b')], ['a', 'b'])
+    const c = cloneItems(g)
+    expect(c[0]!.group).toBeDefined()
+    expect(c[0]!.group).not.toBe(g[0]!.group)
+    expect(c[0]!.group).toBe(c[1]!.group)
+  })
+})
