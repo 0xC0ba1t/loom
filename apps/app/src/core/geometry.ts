@@ -58,3 +58,37 @@ export function normRect(a: Pt, b: Pt): Rect {
 
 /* ---------------------------------------------------------------- snapping */
 
+export type Guide = { axis: 'x' | 'y'; at: number; from: number; to: number }
+
+/**
+ * Snap a moving box to the edges and centres of other boxes. Returns the correction to add
+ * to the move, plus the guide lines to draw. `threshold` is in world units.
+ */
+export function snapMove(moving: Rect, others: Rect[], threshold: number): { dx: number; dy: number; guides: Guide[] } {
+  const mx = [moving.x, moving.x + moving.w / 2, moving.x + moving.w]
+  const my = [moving.y, moving.y + moving.h / 2, moving.y + moving.h]
+  let bestX: { d: number; at: number; other: Rect } | null = null
+  let bestY: { d: number; at: number; other: Rect } | null = null
+
+  for (const o of others) {
+    const ox = [o.x, o.x + o.w / 2, o.x + o.w]
+    const oy = [o.y, o.y + o.h / 2, o.y + o.h]
+    for (const a of mx) for (const b of ox) {
+      const d = b - a
+      if (Math.abs(d) <= threshold && (!bestX || Math.abs(d) < Math.abs(bestX.d)) ) bestX = { d, at: b, other: o }
+    }
+    for (const a of my) for (const b of oy) {
+      const d = b - a
+      if (Math.abs(d) <= threshold && (!bestY || Math.abs(d) < Math.abs(bestY.d))) bestY = { d, at: b, other: o }
+    }
+  }
+
+  const dx = bestX?.d ?? 0
+  const dy = bestY?.d ?? 0
+  const m: Rect = { x: moving.x + dx, y: moving.y + dy, w: moving.w, h: moving.h }
+  const guides: Guide[] = []
+  if (bestX) guides.push({ axis: 'x', at: bestX.at, from: Math.min(m.y, bestX.other.y), to: Math.max(m.y + m.h, bestX.other.y + bestX.other.h) })
+  if (bestY) guides.push({ axis: 'y', at: bestY.at, from: Math.min(m.x, bestY.other.x), to: Math.max(m.x + m.w, bestY.other.x + bestY.other.w) })
+  return { dx, dy, guides }
+}
+
