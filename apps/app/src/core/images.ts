@@ -33,3 +33,46 @@ export async function fileToImage(file: Blob): Promise<PickedImage> {
   }
 }
 
+/** Pick one or more photos. On native they are copied into the app's own storage so boards keep them. */
+export async function pickImages(): Promise<{ images: PickedImage[]; error?: string }> {
+  if (Platform.OS === 'web') {
+    return new Promise((resolve) => {
+      const input = document.createElement('input')
+      input.type = 'file'
+      input.accept = 'image/*'
+      input.multiple = true
+      input.onchange = async () => {
+        try {
+          const files = [...(input.files ?? [])]
+          resolve({ images: await Promise.all(files.map(fileToImage)) })
+        } catch (e) {
+          resolve({ images: [], error: e instanceof Error ? e.message : 'Could not read that image.' })
+        }
+      }
+      input.oncancel = () => resolve({ images: [] })
+      input.click()
+    })
+  }
+
+  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
+  if (!permission.granted) return { images: [], error: 'Allow photo access to add pictures.' }
+  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85, allowsMultipleSelection: true, selectionLimit: 12 })
+  if (result.canceled || !result.assets?.length) return { images: [] }
+
+  const dir = `${FileSystem.documentDirectory}loom-images`
+  await FileSystem.makeDirectoryAsync(dir, { intermediates: true }).catch(() => {})
+  const images: PickedImage[] = []
+  for (const asset of result.assets) {
+    let uri = asset.uri
+    try {
+      const extension = (asset.uri.split('.').pop() ?? 'jpg').split('?')[0]
+      const target = `${dir}/${Date.now()}-${images.length}.${extension}`
+      await FileSystem.copyAsync({ from: asset.uri, to: target })
+      uri = target
+    } catch {
+      /* keep the cache URI if the copy fails */
+    }
+    images.push({ uri, width: asset.width || 1200, height: asset.height || 900 })
+  }
+  return { images }
+}
