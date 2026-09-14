@@ -29,3 +29,39 @@ function open(): Promise<IDBDatabase> {
   return dbp
 }
 
+const tx = async <T,>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> => {
+  const db = await open()
+  return new Promise((resolve, reject) => {
+    const req = run(db.transaction(STORE, mode).objectStore(STORE))
+    req.onsuccess = () => resolve(req.result)
+    req.onerror = () => reject(req.error)
+  })
+}
+
+async function hash(text: string): Promise<string> {
+  const bytes = new TextEncoder().encode(text)
+  const digest = await crypto.subtle.digest('SHA-1', bytes)
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 20)
+}
+
+const dataToBlob = async (dataUri: string) => (await fetch(dataUri)).blob()
+
+/** Store a data URI and return its `idb:` reference. Falls back to the data URI if storage is unavailable. */
+export async function putImage(dataUri: string): Promise<string> {
+  if (!web || !dataUri.startsWith('data:')) return dataUri
+  try {
+    const id = await hash(dataUri)
+    await tx('readwrite', (s) => s.put(dataUri, id))
+    return `idb:${id}`
+  } catch {
+    return dataUri
+  }
+}
+async function getData(src: string): Promise<string | null> {
+  try {
+    return ((await tx('readonly', (s) => s.get(src.slice(4)))) as string | undefined) ?? null
+  } catch {
+    return null
+  }
+}
+
