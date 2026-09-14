@@ -115,3 +115,40 @@ export function cloneItems(items: Item[], offset = 28): Item[] {
   return out
 }
 
+/** Selecting any member of a group selects the whole group. Frames bring nothing extra here. */
+export function expandGroups(items: Item[], ids: string[]): string[] {
+  const groups = new Set(items.filter((i) => ids.includes(i.id) && i.group).map((i) => i.group))
+  if (!groups.size) return ids
+  return [...new Set([...ids, ...items.filter((i) => i.group && groups.has(i.group)).map((i) => i.id)])]
+}
+
+export const groupItems = (items: Item[], ids: string[]): Item[] => {
+  const g = newId('g')
+  const set = new Set(ids.filter((id) => items.find((i) => i.id === id)?.kind !== 'connector'))
+  return set.size < 2 ? items : items.map((i) => (set.has(i.id) ? { ...i, group: g } : i))
+}
+
+export const ungroupItems = (items: Item[], ids: string[]): Item[] => items.map((i) => (ids.includes(i.id) && i.group ? { ...i, group: undefined } : i))
+
+/** Remove items, and any connector that was attached to one of them. */
+export function withoutItems(items: Item[], ids: string[]): Item[] {
+  const gone = new Set(ids)
+  return items.filter((i) => !gone.has(i.id) && !(i.kind === 'connector' && (gone.has(i.from ?? '') || gone.has(i.to ?? ''))))
+}
+
+export function makeConnector(from: string, to: string): Item {
+  return { id: newId('c'), kind: 'connector', x: 0, y: 0, w: 0, h: 0, rotation: 0, from, to, arrow: 'end', borderWidth: 3, borderColor: '#2A2118' }
+}
+
+export const makeFrame = (at: At, title = 'Section'): Item => ({ id: newId('f'), kind: 'frame', ...place(at, 520, 360), rotation: 0, text: title, fill: 'rgba(243,233,218,0.28)', borderWidth: 2, borderColor: '#F3E9DA', radius: 6 })
+
+export const makeLink = (at: At, url: string): Item => {
+  let host = url
+  try {
+    host = new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    /* keep the raw text */
+  }
+  return { id: newId(), kind: 'link', ...place(at, 280, 110), rotation: 0, url, text: host, caption: url.slice(0, 120) }
+}
+
