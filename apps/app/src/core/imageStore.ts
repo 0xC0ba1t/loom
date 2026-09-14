@@ -65,3 +65,42 @@ async function getData(src: string): Promise<string | null> {
   }
 }
 
+const urlCache = new Map<string, string>()
+
+/** A URL a picture can be shown from, for any kind of `src`. */
+export async function resolveUri(src: string): Promise<string | null> {
+  if (!isStored(src)) return src
+  const cached = urlCache.get(src)
+  if (cached) return cached
+  const data = await getData(src)
+  if (!data) return null
+  const url = URL.createObjectURL(await dataToBlob(data))
+  urlCache.set(src, url)
+  return url
+}
+
+/** Hook: the displayable URI for a `src`, or null while it loads. */
+export function useResolvedUri(src?: string): string | null {
+  const direct = src && !isStored(src) ? src : null
+  const [uri, setUri] = useState<string | null>(src && urlCache.get(src) ? urlCache.get(src)! : null)
+  useEffect(() => {
+    if (!src || !isStored(src)) return
+    let live = true
+    void resolveUri(src).then((u) => live && setUri(u))
+    return () => {
+      live = false
+    }
+  }, [src])
+  return direct ?? uri
+}
+
+/** Swap `idb:` references for data URIs so the board can leave this browser. */
+export async function inlineImages<T extends { src?: string }>(items: T[]): Promise<T[]> {
+  return Promise.all(items.map(async (i) => (isStored(i.src) ? { ...i, src: (await getData(i.src)) ?? undefined } : i)))
+}
+
+/** Move any large data URIs into IndexedDB (after a pull, import or paste). */
+export async function moveToStore<T extends { src?: string }>(items: T[], minLength = 60_000): Promise<T[]> {
+  if (!web) return items
+  return Promise.all(items.map(async (i) => (i.src?.startsWith('data:') && i.src.length > minLength ? { ...i, src: await putImage(i.src) } : i)))
+}
