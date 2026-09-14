@@ -150,3 +150,48 @@ export function resizeItem(start: Item, handle: HandleId, world: Pt, keepAspect:
 
 export const normDeg = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180
 
+/* ---------------------------------------------------------------- misc */
+
+export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+
+/** Reading order: rows top to bottom, left to right inside a row. Used by Present. */
+export function readingOrder(items: Item[]): Item[] {
+  const sorted = items.filter((i) => i.kind !== 'connector').sort((a, b) => a.y - b.y)
+  const rows: Item[][] = []
+  for (const item of sorted) {
+    const row = rows.find((r) => Math.abs(r[0]!.y + r[0]!.h / 2 - (item.y + item.h / 2)) < Math.max(r[0]!.h, item.h) * 0.5)
+    if (row) row.push(item)
+    else rows.push([item])
+  }
+  return rows.flatMap((r) => r.sort((a, b) => a.x - b.x))
+}
+
+/* ---------------------------------------------------------------- connectors */
+
+export const distToSegment = (p: Pt, a: Pt, b: Pt): number => {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const len2 = dx * dx + dy * dy
+  const t = len2 === 0 ? 0 : clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / len2, 0, 1)
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy))
+}
+
+/** Where the line from an item's centre toward `target` leaves the item's (rotated) box. */
+export function edgePoint(item: Item, target: Pt): Pt {
+  const c = center(item)
+  const a = rad(-item.rotation)
+  const dx = target.x - c.x
+  const dy = target.y - c.y
+  // direction in the item's local frame
+  const lx = dx * Math.cos(a) - dy * Math.sin(a)
+  const ly = dx * Math.sin(a) + dy * Math.cos(a)
+  const sx = lx === 0 ? Infinity : item.w / 2 / Math.abs(lx)
+  const sy = ly === 0 ? Infinity : item.h / 2 / Math.abs(ly)
+  const s = Math.min(sx, sy)
+  if (!Number.isFinite(s)) return c
+  const ex = lx * s
+  const ey = ly * s
+  const b = rad(item.rotation)
+  return { x: c.x + ex * Math.cos(b) - ey * Math.sin(b), y: c.y + ex * Math.sin(b) + ey * Math.cos(b) }
+}
+
