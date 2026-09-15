@@ -152,3 +152,24 @@ export const makeLink = (at: At, url: string): Item => {
   return { id: newId(), kind: 'link', ...place(at, 280, 110), rotation: 0, url, text: host, caption: url.slice(0, 120) }
 }
 
+export { frameContents }
+
+/* ---------------------------------------------------------------- new things */
+
+type At = { x: number; y: number }
+const place = (at: At, w: number, h: number) => ({ x: Math.round(at.x - w / 2), y: Math.round(at.y - h / 2), w, h })
+
+export const makeNote = (at: At, color: NoteColor = 'butter'): Item => ({ id: newId(), kind: 'note', ...place(at, 210, 190), rotation: Math.round((Math.random() - 0.5) * 6), color, fontSize: 16, text: '' })
+
+export const makeText = (at: At): Item => ({ id: newId(), kind: 'text', ...place(at, 460, 90), rotation: 0, fontSize: 40, text: 'Heading' })
+
+export const makeShape = (at: At, shapeKind: 'rect' | 'ellipse' = 'rect'): Item => ({ id: newId(), kind: 'shape', ...place(at, 220, shapeKind === 'ellipse' ? 220 : 150), rotation: 0, shapeKind, fill: '#8A6540', radius: shapeKind === 'rect' ? 8 : undefined, shadow: 'none' })
+
+export const makeSwatch = (at: At): Item => ({ id: newId(), kind: 'swatch', ...place(at, 300, 96), rotation: 0, colors: [...(SWATCHES[Math.floor(Math.random() * SWATCHES.length)] ?? SWATCHES[0])] })
+
+export function makeImage(at: At, uri: string, width: number, height: number, maxSide = 380): Item {
+  const k = maxSide / Math.max(width, height, 1)
+  const w = Math.round(width * k)
+  const h = Math.round(height * k)
+  return { id: newId(), kind: 'image', ...place(at, w, h), rotation: Math.round((Math.random() - 0.5) * 4), src: uri, alt: 'Picture on the board' }
+}
