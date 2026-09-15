@@ -195,3 +195,40 @@ export function edgePoint(item: Item, target: Pt): Pt {
   return { x: c.x + ex * Math.cos(b) - ey * Math.sin(b), y: c.y + ex * Math.sin(b) + ey * Math.cos(b) }
 }
 
+export type ConnectorShape = { a: Pt; b: Pt; control?: Pt; mid: Pt }
+
+/** Resolve a connector item to its two end points (and a bend for curved ones). Null if an end is gone. */
+export function connectorShape(conn: Item, items: Item[]): ConnectorShape | null {
+  const from = items.find((i) => i.id === conn.from)
+  const to = items.find((i) => i.id === conn.to)
+  if (!from || !to || from.hidden || to.hidden) return null
+  const a = edgePoint(from, center(to))
+  const b = edgePoint(to, center(from))
+  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+  if (!conn.curve) return { a, b, mid }
+  const len = Math.hypot(b.x - a.x, b.y - a.y)
+  const nx = -(b.y - a.y) / (len || 1)
+  const ny = (b.x - a.x) / (len || 1)
+  const control = { x: mid.x + nx * len * 0.22, y: mid.y + ny * len * 0.22 }
+  return { a, b, control, mid: { x: (a.x + 2 * control.x + b.x) / 4, y: (a.y + 2 * control.y + b.y) / 4 } }
+}
+
+/** Distance from a point to a connector's drawn path (curves are sampled). */
+export function distToConnector(p: Pt, shape: ConnectorShape): number {
+  if (!shape.control) return distToSegment(p, shape.a, shape.b)
+  let best = Infinity
+  let prev = shape.a
+  for (let i = 1; i <= 16; i++) {
+    const t = i / 16
+    const u = 1 - t
+    const q = { x: u * u * shape.a.x + 2 * u * t * shape.control.x + t * t * shape.b.x, y: u * u * shape.a.y + 2 * u * t * shape.control.y + t * t * shape.b.y }
+    best = Math.min(best, distToSegment(p, prev, q))
+    prev = q
+  }
+  return best
+}
+
+/** Items that live inside a frame (their centre is within it), excluding other frames and connectors. */
+export function frameContents(frame: Item, items: Item[]): Item[] {
+  return items.filter((i) => i.id !== frame.id && i.kind !== 'frame' && i.kind !== 'connector' && !i.locked && hit({ ...frame, rotation: 0 }, center(i)))
+}
