@@ -29,3 +29,34 @@ export type Session = {
   signOut: () => Promise<void>
 }
 
+const SessionContext = createContext<Session | null>(null)
+
+export function useSession(): Session {
+  const value = use(SessionContext)
+  if (!value) throw new Error('useSession must be used inside <AuthProvider>')
+  return value
+}
+
+export function GuestSessionProvider({ children }: { children: ReactNode }) {
+  const value = useMemo<Session>(
+    () => ({
+      enabled: false,
+      loaded: true,
+      signedIn: false,
+      userId: null,
+      name: null,
+      email: null,
+      imageUrl: null,
+      getToken: async () => null,
+      signOut: async () => {},
+    }),
+    [],
+  )
+  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
+}
+
+/** Set inside the Clerk tree so the context shape never changes. */
+export function SessionContextBridge({ children, value }: { children: ReactNode; value: Session }) {
+  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
+}
+
