@@ -39,3 +39,15 @@ function ClerkSession({ children }: { children: ReactNode }) {
   return <SessionContextBridge value={value}>{children}</SessionContextBridge>
 }
 
+/**
+ * Clerk when a publishable key is configured, guest mode otherwise. The rest
+ * of the app always sees the same session shape, so nothing has to care.
+ */
+export function AuthProvider({ children }: { children: ReactNode }) {
+  if (!AUTH_ENABLED) return <GuestSessionProvider>{children}</GuestSessionProvider>
+  return (
+    <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY} tokenCache={tokenCache}>
+      <ClerkSession>{children}</ClerkSession>
+    </ClerkProvider>
+  )
+}
