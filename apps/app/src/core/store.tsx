@@ -60,3 +60,40 @@ export function SessionContextBridge({ children, value }: { children: ReactNode;
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
 }
 
+/* ----------------------------------------------------------------- store */
+
+export type LoomStore = {
+  boards: Board[]
+  ready: boolean
+  sync: SyncStatus
+  /** Why the last save or load failed, in plain words. Null when fine. */
+  syncError: string | null
+  guest: boolean
+  activeId: string | null
+  setActiveId: (id: string | null) => void
+  createBoard: (name?: string, items?: Item[]) => Board
+  renameBoard: (id: string, name: string) => void
+  duplicateBoard: (id: string) => Board | undefined
+  deleteBoard: (id: string) => void
+  restoreBoard: (board: Board, index: number) => void
+  setCamera: (id: string, camera: Camera) => void
+  addItems: (id: string, items: Item[]) => void
+  patchItem: (id: string, itemId: string, patch: Partial<Item>) => void
+  removeItem: (id: string, itemId: string) => void
+  /** Change several items at once. One undo step. `key` merges rapid repeated edits (slider drags) into one step. */
+  patchItems: (id: string, patches: Record<string, Partial<Item>>, key?: string) => void
+  removeItems: (id: string, itemIds: string[]) => void
+  /** Replace the whole item list (reordering, align, paste...). One undo step. */
+  update: (id: string, fn: (items: Item[]) => Item[], key?: string) => void
+  undo: (id: string) => void
+  redo: (id: string) => void
+  history: (id: string) => { canUndo: boolean; canRedo: boolean }
+  /** Earlier snapshots of a board (automatic every few minutes of editing, or saved by hand). */
+  versions: (id: string) => Promise<Version[]>
+  saveVersion: (id: string, label?: string) => Promise<boolean>
+  restoreVersion: (id: string, version: Version) => void
+  /** True while there are edits that have not reached storage or the server yet. */
+  hasUnsaved: () => boolean
+  retrySync: () => void
+}
+
