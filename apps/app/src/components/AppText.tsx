@@ -32,3 +32,33 @@ const families = {
   italic: font.italic,
 } as const
 
+type Props = TextProps & {
+  variant?: Variant
+  tone?: Tone
+  weight?: keyof typeof families
+  align?: TextStyle['textAlign']
+  size?: number
+  lineHeight?: number
+  tracking?: number
+}
+
+export function AppText({ variant = 'body', tone = 'ink', weight, align, size, lineHeight, tracking, style, ...rest }: Props) {
+  const base = type[variant] as TextStyle
+  const { highContrast } = useA11y()
+  const color = highContrast ? (HC[tone] ?? tones[tone]) : tones[tone]
+  return (
+    <Text
+      {...rest}
+      style={[
+        base,
+        { color },
+        weight ? { fontFamily: families[weight] } : null,
+        align ? { textAlign: align } : null,
+        size ? { fontSize: size } : null,
+        lineHeight ? { lineHeight } : null,
+        tracking !== undefined ? { letterSpacing: tracking } : null,
+        style,
+      ]}
+    />
+  )
+}
