@@ -117,3 +117,24 @@ export function PressableScale({
   )
 }
 
+const styles = StyleSheet.create({
+  tip: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: radius.md,
+    backgroundColor: '#14100B',
+    borderWidth: 1,
+    borderColor: colors.walnutLine,
+    zIndex: 200,
+    ...(Platform.OS === 'web' ? ({ whiteSpace: 'nowrap', boxShadow: '0 6px 16px rgba(0,0,0,0.35)' } as object) : {}),
+  },
+  tipTop: { bottom: '100%', marginBottom: 8, alignSelf: 'center', left: undefined },
+  tipBottom: { top: '100%', marginTop: 8, alignSelf: 'center' },
+  tipLeft: { right: '100%', marginRight: 8, top: 4 },
+  keys: { flexDirection: 'row', gap: 3 },
+  key: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 3, borderWidth: 1, borderColor: colors.walnutLine, backgroundColor: 'rgba(243,233,218,0.08)' },
+})
