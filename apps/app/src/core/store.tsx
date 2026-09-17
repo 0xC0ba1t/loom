@@ -97,3 +97,47 @@ export type LoomStore = {
   retrySync: () => void
 }
 
+const StoreContext = createContext<LoomStore | null>(null)
+
+export function useLoom(): LoomStore {
+  const value = use(StoreContext)
+  if (!value) throw new Error('useLoom must be used inside <LoomProvider>')
+  return value
+}
+
+export function useBoard(id: string | undefined) {
+  const { boards } = useLoom()
+  return id ? boards.find((b) => b.id === id) : undefined
+}
+
+export function uid(prefix = 'i') {
+  return `${prefix}_${Math.random().toString(36).slice(2, 9)}${Date.now().toString(36).slice(-4)}`
+}
+
+export function LoomProvider({ children }: { children: ReactNode }) {
+  const session = useSession()
+  const scope = session.signedIn && session.userId ? session.userId : 'guest'
+  const [boards, setBoards] = useState<Board[]>([])
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const [ready, setReady] = useState(false)
+  const [sync, setSync] = useState<SyncStatus>(session.signedIn ? 'idle' : 'local')
+  const [syncNonce, setSyncNonce] = useState(0)
+  const [syncError, setSyncError] = useState<string | null>(null)
+  const failSync = useCallback((e: unknown) => {
+    setSyncError(e instanceof Error ? e.message : String(e))
+    setSync('error')
+  }, [])
+  const [historyTick, setHistoryTick] = useState(0)
+  const historyRef = useRef<Record<string, History<Item[]>>>({})
+  const dirtyRef = useRef(false)
+  const snapAtRef = useRef<Record<string, number>>({})
+  const syncRef = useRef<SyncStatus>('local')
+
+  const scopeRef = useRef(scope)
+  const boardsRef = useRef<Board[]>([])
+  const pushedRef = useRef<Record<string, number>>({})
+  const pendingDeletesRef = useRef<string[]>([])
+  const pulledRef = useRef<string>('')
+
+  boardsRef.current = boards
+
