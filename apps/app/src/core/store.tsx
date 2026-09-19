@@ -141,3 +141,43 @@ export function LoomProvider({ children }: { children: ReactNode }) {
 
   boardsRef.current = boards
 
+  /* ----- load the scope (guest device boards, or this account's boards) */
+  useEffect(() => {
+    let cancelled = false
+    scopeRef.current = scope
+    pushedRef.current = {}
+    setReady(false)
+
+    ;(async () => {
+      const stored = await storage.get<Board[]>(KEYS.boards(scope))
+      const active = await storage.get<string>(KEYS.active(scope))
+      const pending = (await storage.get<string[]>(KEYS.pendingDeletes(scope))) ?? []
+      if (cancelled) return
+      pendingDeletesRef.current = pending
+      const next = stored?.length ? stored : session.signedIn ? [] : seedBoards()
+      setBoards(next)
+      setActiveId(active && next.some((b) => b.id === active) ? active : (next[0]?.id ?? null))
+      setReady(true)
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [scope, session.signedIn])
+
+  /* ----- persistence */
+  useEffect(() => {
+    if (!ready || scopeRef.current !== scope) return
+    dirtyRef.current = true
+    const timer = setTimeout(() => {
+      void Promise.all([storage.set(KEYS.boards(scope), boards), storage.set(KEYS.active(scope), activeId)]).then(() => {
+        dirtyRef.current = false
+      })
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [boards, activeId, ready, scope])
+
+  useEffect(() => {
+    syncRef.current = sync
+  }, [sync])
+
