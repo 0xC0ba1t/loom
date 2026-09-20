@@ -181,3 +181,57 @@ export function LoomProvider({ children }: { children: ReactNode }) {
     syncRef.current = sync
   }, [sync])
 
+  /* ----- warn before closing the tab with edits that have not been saved yet (web) */
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function' || !('onbeforeunload' in window)) return
+    const warn = (e: BeforeUnloadEvent) => {
+      if (dirtyRef.current || (session.signedIn && (syncRef.current === 'syncing' || syncRef.current === 'error'))) {
+        e.preventDefault()
+        e.returnValue = ''
+      }
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [session.signedIn])
+
+  /* ----- pull from the backend when signed in (once per scope / retry) */
+  useEffect(() => {
+    if (!ready) return
+    if (!session.signedIn) {
+      setSync('local')
+      pulledRef.current = ''
+      return
+    }
+    const pullKey = `${scope}:${syncNonce}`
+    if (pulledRef.current === pullKey) return
+    pulledRef.current = pullKey
+    let cancelled = false
+    ;(async () => {
+      const token = await session.getToken().catch(() => null)
+      if (!token) {
+        failSync(new Error('Could not get a sign-in token. Sign out and sign in again.'))
+        return
+      }
+      setSync('syncing')
+      try {
+        const remote = await api.listBoards(token)
+        // Big pictures that came down as data URIs go into local image storage, off the board JSON.
+        const pulled = await Promise.all(remote.boards.map(async (b) => ({ ...b, items: await moveToStore(b.items) })))
+        if (cancelled) return
+        setBoards((prev) => {
+          const remoteIds = new Set(pulled.map((b) => b.id))
+          const localOnly = prev.filter((b) => !remoteIds.has(b.id) && b.rev === undefined)
+          for (const b of pulled) pushedRef.current[b.id] = b.updatedAt
+          return [...pulled, ...localOnly]
+        })
+        setSync('synced')
+        setSyncError(null)
+      } catch (e) {
+        if (!cancelled) failSync(e)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [ready, session.signedIn, session.getToken, syncNonce, scope])
+
