@@ -53,3 +53,18 @@ export function Field({ label, hint, error, style, multiline, ...rest }: Props) 
   )
 }
 
+const styles = StyleSheet.create({
+  wrap: { gap: 6 },
+  input: {
+    minHeight: 46,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    fontFamily: font.regular,
+    fontSize: 16,
+    color: colors.ink,
+    backgroundColor: colors.mount,
+  },
+  multiline: { minHeight: 112, textAlignVertical: 'top' },
+})
