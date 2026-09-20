@@ -235,3 +235,66 @@ export function LoomProvider({ children }: { children: ReactNode }) {
     }
   }, [ready, session.signedIn, session.getToken, syncNonce, scope])
 
+  /* ----- push local edits (debounced) */
+  useEffect(() => {
+    if (!ready || !session.signedIn) return
+    const timer = setTimeout(() => {
+      void (async () => {
+        const token = await session.getToken().catch(() => null)
+        if (!token) {
+          failSync(new Error('Could not get a sign-in token. Sign out and sign in again.'))
+          return
+        }
+
+        for (const id of [...pendingDeletesRef.current]) {
+          try {
+            await api.deleteBoard(token, id)
+            pendingDeletesRef.current = pendingDeletesRef.current.filter((x) => x !== id)
+            await storage.set(KEYS.pendingDeletes(scope), pendingDeletesRef.current)
+          } catch (e) {
+            failSync(e)
+          }
+        }
+
+        const queue = boardsRef.current.filter((b) => (pushedRef.current[b.id] ?? 0) < b.updatedAt)
+        if (!queue.length) {
+          if (pendingDeletesRef.current.length === 0) setSync('synced')
+          return
+        }
+
+        setSync('syncing')
+        for (const board of queue) {
+          try {
+            // Pictures kept in local image storage travel with the board as data URIs.
+            const payload = { ...board, items: await inlineImages(board.items) }
+            if (JSON.stringify(payload).length > 3_800_000) throw new Error('This board is too large to sync. Remove or shrink some pictures.')
+            const saved = await api.saveBoard(token, payload)
+            pushedRef.current[board.id] = board.updatedAt
+            const rev = saved?.board?.rev
+            if (typeof rev !== 'number') throw new Error('The server did not confirm the save.')
+            setBoards((prev) => prev.map((b) => (b.id === board.id ? { ...b, rev } : b)))
+          } catch (error) {
+            if (error instanceof ApiError && error.status === 409) {
+              // Someone else edited this board: take the server copy.
+              const fresh = await api.listBoards(token).catch(() => null)
+              if (fresh) {
+                setBoards((prev) =>
+                  prev.map((b) => {
+                    const theirs = fresh.boards.find((r) => r.id === b.id)
+                    if (!theirs) return b
+                    pushedRef.current[b.id] = theirs.updatedAt
+                    return theirs
+                  }),
+                )
+                continue // adopted the server copy: nothing is wrong any more
+              }
+            }
+            failSync(error)
+          }
+        }
+        setSync((current) => (current === 'error' ? 'error' : 'synced'))
+      })()
+    }, 900)
+    return () => clearTimeout(timer)
+  }, [boards, ready, session.signedIn, session.getToken, scope])
+
