@@ -298,3 +298,73 @@ export function LoomProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer)
   }, [boards, ready, session.signedIn, session.getToken, scope])
 
+  /* ----- mutations */
+  const touch = useCallback((id: string, patch: (b: Board) => Board) => {
+    setBoards((prev) => prev.map((b) => (b.id === id ? { ...patch(b), updatedAt: Date.now() } : b)))
+  }, [])
+
+  const createBoard = useCallback<LoomStore['createBoard']>((name, items) => {
+    const board: Board = {
+      id: uid('b'),
+      name: name?.trim() || NEW_BOARD_NAME,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      items: items ?? [],
+      camera: { cx: 0, cy: 0, zoom: 0.8 },
+    }
+    setBoards((prev) => [board, ...prev])
+    setActiveId(board.id)
+    return board
+  }, [])
+
+  const renameBoard = useCallback<LoomStore['renameBoard']>(
+    (id, name) => touch(id, (b) => ({ ...b, name: name.trim() || b.name })),
+    [touch],
+  )
+
+  const duplicateBoard = useCallback<LoomStore['duplicateBoard']>(
+    (id) => {
+      const src = boardsRef.current.find((b) => b.id === id)
+      if (!src) return undefined
+      const copy: Board = {
+        ...JSON.parse(JSON.stringify(src)),
+        id: uid('b'),
+        name: `${src.name} copy`,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        rev: undefined,
+      }
+      setBoards((prev) => {
+        const index = prev.findIndex((b) => b.id === id)
+        const next = [...prev]
+        next.splice(index + 1, 0, copy)
+        return next
+      })
+      return copy
+    },
+    [],
+  )
+
+  const deleteBoard = useCallback<LoomStore['deleteBoard']>((id) => {
+    if (!boardsRef.current.some((b) => b.id === id)) return
+    if (session.signedIn) {
+      pendingDeletesRef.current = [...new Set([...pendingDeletesRef.current, id])]
+      void storage.set(KEYS.pendingDeletes(scope), pendingDeletesRef.current)
+    }
+    setBoards((prev) => {
+      const next = prev.filter((b) => b.id !== id)
+      setActiveId((current) => (current === id ? (next[0]?.id ?? null) : current))
+      return next
+    })
+  }, [scope, session.signedIn])
+
+  const restoreBoard = useCallback<LoomStore['restoreBoard']>((board, index) => {
+    setBoards((prev) => {
+      if (prev.some((b) => b.id === board.id)) return prev
+      const next = [...prev]
+      next.splice(Math.min(index, next.length), 0, { ...board, updatedAt: Date.now() })
+      return next
+    })
+    setActiveId(board.id)
+  }, [])
+
