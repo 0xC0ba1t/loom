@@ -40,3 +40,52 @@ export function Sheet({ visible, onClose, title, children, footer, scroll = true
     transform: [{ translateY: (1 - progress.value) * 28 + drag.value }],
   }))
 
+  // Phones: drag the top of the card down to dismiss it.
+  const dismissDrag = Gesture.Pan()
+    .enabled(Platform.OS !== 'web' && !wide)
+    .onUpdate((e) => {
+      drag.value = Math.max(0, e.translationY)
+    })
+    .onEnd((e) => {
+      if (e.translationY > 110 || e.velocityY > 900) {
+        drag.value = withTiming(600, { duration: 160 }, () => runOnJS(onClose)())
+      } else drag.value = withSpring(0, { damping: 20, stiffness: 240 })
+    })
+
+  return (
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.root} pointerEvents="box-none">
+        <Animated.View style={[styles.scrim, scrim]} pointerEvents="none" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
+        <Animated.View style={[styles.panel, wide ? styles.panelWide : styles.panelMobile, shadow('lg'), panel]}>
+          <Rules top={64} />
+          <View style={styles.margin} pointerEvents="none" />
+          <GestureDetector gesture={dismissDrag}>
+            <View collapsable={false}>
+              <View style={styles.grab} />
+          {title ? (
+            <View style={styles.head}>
+              <AppText variant="h2" style={{ flex: 1, color: colors.blue }}>
+                {title}
+              </AppText>
+              <IconButton name="close" label="Close" onPress={onClose} tone="light" size={34} />
+            </View>
+          ) : null}
+            </View>
+          </GestureDetector>
+          {scroll ? (
+            <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              {children}
+            </ScrollView>
+          ) : (
+            <View style={styles.content}>{children}</View>
+          )}
+          {footer ? <View style={styles.footer}>{footer}</View> : null}
+        </Animated.View>
+      </KeyboardAvoidingView>
+      </GestureHandlerRootView>
+    </Modal>
+  )
+}
+
