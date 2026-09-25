@@ -62,3 +62,20 @@ export function Slider({ label, value, min, max, step = 0.01, neutral, format, o
   )
 }
 
+const styles = StyleSheet.create({
+  row: { gap: 2 },
+  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  hit: { height: 28, justifyContent: 'center' },
+  track: { height: 4, borderRadius: 2, backgroundColor: 'rgba(36,29,21,0.16)' },
+  fill: { position: 'absolute', left: 0, height: 4, borderRadius: 2, backgroundColor: colors.pin },
+  knob: {
+    position: 'absolute',
+    marginLeft: -8,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: colors.mount,
+    borderWidth: 2,
+    borderColor: colors.pin,
+  },
+})
