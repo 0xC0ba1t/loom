@@ -65,3 +65,24 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   )
 }
 
+const styles = StyleSheet.create({
+  host: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', paddingBottom: 96, paddingHorizontal: space.lg, zIndex: 90 },
+  toast: {
+    maxWidth: 460,
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.walnut,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.walnutLine,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    ...shadow('md'),
+  },
+  toastError: { borderColor: colors.pin },
+  text: { color: colors.light, flex: 1 },
+  action: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.walnutLine },
+  close: { padding: 4 },
+})
