@@ -89,3 +89,36 @@ export function Sheet({ visible, onClose, title, children, footer, scroll = true
   )
 }
 
+const styles = StyleSheet.create({
+  root: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
+  scrim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(20,14,8,0.62)' },
+  panel: {
+    width: '100%',
+    maxHeight: '90%',
+    overflow: 'hidden',
+    backgroundColor: colors.card,
+    paddingBottom: Platform.OS === 'web' ? 0 : 10,
+  },
+  panelMobile: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl },
+  panelWide: { maxWidth: 540, borderRadius: radius.lg, marginBottom: 56 },
+  grab: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: 'rgba(36,29,21,0.22)', marginTop: 8, marginBottom: 2 },
+  margin: { position: 'absolute', top: 0, bottom: 0, left: 34, width: 1.5, backgroundColor: 'rgba(210,56,43,0.45)' },
+  head: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    paddingLeft: 52,
+    paddingRight: space.lg,
+    paddingTop: space.lg,
+    paddingBottom: space.sm,
+  },
+  content: { paddingLeft: 52, paddingRight: space.xl, paddingBottom: space.xl, paddingTop: space.sm, gap: space.lg },
+  footer: {
+    paddingLeft: 52,
+    paddingRight: space.xl,
+    paddingTop: space.md,
+    paddingBottom: space.xl,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+})
