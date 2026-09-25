@@ -368,3 +368,163 @@ export function LoomProvider({ children }: { children: ReactNode }) {
     setActiveId(board.id)
   }, [])
 
+  /** Camera moves never dirty a board for sync — only the view changed. */
+  const setCamera = useCallback<LoomStore['setCamera']>((id, camera) => {
+    setBoards((prev) => prev.map((b) => (b.id === id ? { ...b, camera } : b)))
+  }, [])
+
+  const update = useCallback<LoomStore['update']>(
+    (id, fn, key) => {
+      const board = boardsRef.current.find((b) => b.id === id)
+      if (!board) return
+      const next = fn(board.items)
+      if (next === board.items) return
+      const now = Date.now()
+      // An automatic snapshot of the state before this edit, at most one every few minutes.
+      if (now - (snapAtRef.current[id] ?? 0) > AUTO_EVERY_MS && board.items.length) {
+        snapAtRef.current[id] = now
+        void saveVersion(scopeRef.current, id, board.items)
+      }
+      historyRef.current[id] = record(historyRef.current[id] ?? emptyHistory<Item[]>(), board.items, key, now)
+      // Keep the ref current immediately so two edits in one tick both apply.
+      boardsRef.current = boardsRef.current.map((b) => (b.id === id ? { ...b, items: next, updatedAt: now } : b))
+      touch(id, (b) => ({ ...b, items: next }))
+      setHistoryTick((n) => n + 1)
+    },
+    [touch],
+  )
+
+  const stepHistory = useCallback(
+    (id: string, dir: 'undo' | 'redo') => {
+      const board = boardsRef.current.find((b) => b.id === id)
+      const h = historyRef.current[id]
+      if (!board || !h) return
+      const r = (dir === 'undo' ? undoHistory : redoHistory)(h, board.items)
+      if (!r) return
+      historyRef.current[id] = r.history
+      boardsRef.current = boardsRef.current.map((b) => (b.id === id ? { ...b, items: r.value, updatedAt: Date.now() } : b))
+      touch(id, (b) => ({ ...b, items: r.value }))
+      setHistoryTick((n) => n + 1)
+    },
+    [touch],
+  )
+
+  const undo = useCallback<LoomStore['undo']>((id) => stepHistory(id, 'undo'), [stepHistory])
+  const redo = useCallback<LoomStore['redo']>((id) => stepHistory(id, 'redo'), [stepHistory])
+  const history = useCallback<LoomStore['history']>(
+    (id) => ({ canUndo: (historyRef.current[id]?.past.length ?? 0) > 0, canRedo: (historyRef.current[id]?.future.length ?? 0) > 0 }),
+    // historyTick makes consumers re-read after every edit
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [historyTick],
+  )
+
+  const versions = useCallback<LoomStore['versions']>((id) => listVersions(scopeRef.current, id), [])
+  const saveVersionNow = useCallback<LoomStore['saveVersion']>(
+    (id, label) => {
+      const board = boardsRef.current.find((b) => b.id === id)
+      return board ? saveVersion(scopeRef.current, id, board.items, label) : Promise.resolve(false)
+    },
+    [],
+  )
+
+  const addItems = useCallback<LoomStore['addItems']>((id, items) => update(id, (list) => [...list, ...items]), [update])
+
+  const patchItems = useCallback<LoomStore['patchItems']>(
+    (id, patches, key) =>
+      update(id, (list) => list.map((item) => (patches[item.id] ? { ...item, ...patches[item.id] } : item)), key),
+    [update],
+  )
+
+  const patchItem = useCallback<LoomStore['patchItem']>(
+    (id, itemId, patch) => patchItems(id, { [itemId]: patch }),
+    [patchItems],
+  )
+
+  const removeItems = useCallback<LoomStore['removeItems']>(
+    (id, itemIds) => {
+      update(id, (list) => withoutItems(list, itemIds))
+    },
+    [update],
+  )
+
+  const removeItem = useCallback<LoomStore['removeItem']>((id, itemId) => removeItems(id, [itemId]), [removeItems])
+
+  const restoreVersion = useCallback<LoomStore['restoreVersion']>(
+    (id, version) => {
+      const board = boardsRef.current.find((b) => b.id === id)
+      // Keep what is there now as a snapshot, so a restore can itself be undone from the history.
+      if (board) void saveVersion(scopeRef.current, id, board.items, 'Before restoring')
+      update(id, () => version.items.map((i) => ({ ...i })))
+    },
+    [update],
+  )
+
+  const hasUnsaved = useCallback(() => dirtyRef.current || (!!session.signedIn && (syncRef.current === 'syncing' || syncRef.current === 'error')), [session.signedIn])
+
+  const retrySync = useCallback(() => {
+    pushedRef.current = {}
+    setSyncNonce((n) => n + 1)
+  }, [])
+
+  const value = useMemo<LoomStore>(
+    () => ({
+      boards,
+      ready,
+      sync,
+      syncError,
+      guest: !session.signedIn,
+      activeId,
+      setActiveId,
+      createBoard,
+      renameBoard,
+      duplicateBoard,
+      deleteBoard,
+      restoreBoard,
+      setCamera,
+      addItems,
+      patchItem,
+      removeItem,
+      patchItems,
+      removeItems,
+      update,
+      undo,
+      redo,
+      history,
+      versions,
+      saveVersion: saveVersionNow,
+      restoreVersion,
+      hasUnsaved,
+      retrySync,
+    }),
+    [
+      boards,
+      ready,
+      sync,
+      syncError,
+      session.signedIn,
+      activeId,
+      createBoard,
+      renameBoard,
+      duplicateBoard,
+      deleteBoard,
+      restoreBoard,
+      setCamera,
+      addItems,
+      patchItem,
+      removeItem,
+      patchItems,
+      removeItems,
+      update,
+      undo,
+      redo,
+      history,
+      versions,
+      saveVersionNow,
+      restoreVersion,
+      hasUnsaved,
+      retrySync,
+    ],
+  )
+
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
+}
