@@ -43,3 +43,40 @@ export function BoardPreview({ board, width, height }: { board: Board; width: nu
   )
 }
 
+function PreviewItem({ item, scale, ox, oy }: { item: Item; scale: number; ox: number; oy: number }) {
+  const style = {
+    position: 'absolute' as const,
+    left: ox + item.x * scale,
+    top: oy + item.y * scale,
+    width: item.w * scale,
+    height: item.h * scale,
+    transform: [{ rotate: `${item.rotation}deg` }],
+  }
+  const mount = Math.max(1.5, 6 * scale)
+  if (item.kind === 'image') {
+    const source = imageSource(item)
+    return (
+      <View style={[style, { backgroundColor: colors.mount, padding: mount }]}>
+        {source ? <Image source={source} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : null}
+      </View>
+    )
+  }
+  if (item.kind === 'swatch') {
+    return (
+      <View style={[style, { flexDirection: 'row', backgroundColor: colors.mount, padding: mount }]}>
+        {(item.colors ?? []).map((hex, i) => (
+          <View key={`${hex}-${i}`} style={{ flex: 1, backgroundColor: hex }} />
+        ))}
+      </View>
+    )
+  }
+  if (item.kind === 'note') {
+    return <View style={[style, { backgroundColor: NOTE_HEX[item.color ?? 'butter'] }]} />
+  }
+  return (
+    <View style={[style, { justifyContent: 'center' }]}>
+      <View style={{ height: Math.max(2, 9 * scale), width: '90%', backgroundColor: colors.ink, opacity: 0.7 }} />
+    </View>
+  )
+}
+
