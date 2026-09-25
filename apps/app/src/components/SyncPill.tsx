@@ -44,3 +44,16 @@ export function SyncPill({ status, guest, onPress }: Props) {
   )
 }
 
+const styles = StyleSheet.create({
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 32,
+    paddingHorizontal: 11,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.walnutLine,
+  },
+  dot: { width: 7, height: 7, borderRadius: 4 },
+})
