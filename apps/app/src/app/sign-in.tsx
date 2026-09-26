@@ -26,3 +26,32 @@ if (Platform.OS !== 'web') {
 /** Google refuses to sign people in from inside an embedded browser such as the Electron window. */
 const inElectron = Platform.OS === 'web' && typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent)
 
+export default function SignInRoute() {
+  const insets = useSafeAreaInsets()
+  const session = useSession()
+
+  useEffect(() => {
+    if (session.signedIn) router.replace('/boards')
+  }, [session.signedIn])
+
+  return (
+    <View style={styles.root}>
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 28 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <View style={styles.top}>
+          <PressableScale onPress={() => router.back()} haptic="none" accessibilityLabel="Back">
+            <Wordmark size={22} />
+          </PressableScale>
+          <View style={{ flex: 1 }} />
+          <IconButton name="close" label="Close" onPress={() => router.back()} size={44} />
+        </View>
+        <View style={[styles.card, shadow('lg')]}>
+          <Rules top={72} />
+          <Pin />
+          <View style={styles.margin} />
+          <View style={styles.cardBody}>{AUTH_ENABLED ? <AuthForm /> : <SetupPanel />}</View>
+        </View>
+      </ScrollView>
+    </View>
+  )
+}
+
