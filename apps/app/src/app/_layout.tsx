@@ -27,3 +27,45 @@ const nativeFonts = {
   'Satoshi-Italic': require('../../assets/fonts/Satoshi-Italic.otf'),
 }
 
+export default function RootLayout() {
+  const [fontsLoaded] = useFonts(Platform.OS === 'web' ? {} : nativeFonts)
+
+  useEffect(() => {
+    if (fontsLoaded) void SplashScreen.hideAsync().catch(() => {})
+  }, [fontsLoaded])
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <AuthProvider>
+          <LoomProvider>
+            <A11yProvider>
+            <TutorialProvider>
+            <ToastProvider>
+              <StatusBar style="light" />
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: colors.walnut },
+                  animation: 'fade',
+                }}
+              >
+                <Stack.Screen name="index" />
+                <Stack.Screen name="boards" />
+                <Stack.Screen name="board/[id]" options={{ animation: 'fade' }} />
+                <Stack.Screen
+                  name="sign-in"
+                  options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+                />
+                <Stack.Screen name="sso-callback" />
+                <Stack.Screen name="account" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+              </Stack>
+            </ToastProvider>
+            </TutorialProvider>
+            </A11yProvider>
+          </LoomProvider>
+        </AuthProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  )
+}
