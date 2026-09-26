@@ -80,3 +80,37 @@ function PreviewItem({ item, scale, ox, oy }: { item: Item; scale: number; ox: n
   )
 }
 
+type CardProps = {
+  board: Board
+  width: number
+  onPress: () => void
+  onMore: () => void
+}
+
+export function BoardCard({ board, width, onPress, onMore }: CardProps) {
+  const previewHeight = Math.round(width * 0.68)
+  const count = board.items.length
+  const [hover, setHover] = useState(false)
+  return (
+    <View style={{ width }}>
+      <View style={[styles.card, hover ? shadow('lg') : shadow('md'), hover && { transform: [{ translateY: -4 }, { rotate: '-0.4deg' }] }, lift]}>
+        <Pin />
+        <PressableScale onPress={onPress} onHover={setHover} scaleTo={0.99} accessibilityLabel={`Open ${board.name}`}>
+          <BoardPreview board={board} width={width - 20} height={previewHeight} />
+          <View style={styles.meta}>
+            <AppText variant="h3" numberOfLines={1}>
+              {board.name}
+            </AppText>
+            <AppText variant="meta" tone="muted" style={{ marginTop: 2 }}>
+              {count} {count === 1 ? 'piece' : 'pieces'} · {timeAgo(board.updatedAt)}
+            </AppText>
+          </View>
+        </PressableScale>
+        <PressableScale onPress={onMore} hitSlop={10} accessibilityLabel={`Options for ${board.name}`} style={styles.more} haptic="none">
+          <Icon name="more" size={18} color={colors.inkSoft} />
+        </PressableScale>
+      </View>
+    </View>
+  )
+}
+
