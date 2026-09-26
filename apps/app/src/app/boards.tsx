@@ -28,3 +28,199 @@ const corkGrain = (Platform.OS === 'web'
   ? { backgroundImage: 'radial-gradient(#b48d63 1.4px, transparent 1.8px)', backgroundSize: '14px 14px' }
   : {}) as object
 
+export default function BoardsScreen() {
+  const { width } = useWindowDimensions()
+  const session = useSession()
+  const store = useLoom()
+  const toast = useToast()
+
+  const [menuBoard, setMenuBoard] = useState<Board | null>(null)
+  const [renaming, setRenaming] = useState<Board | null>(null)
+  const [renameValue, setRenameValue] = useState('')
+  const [agentOpen, setAgentOpen] = useState(false)
+  const [providerOpen, setProviderOpen] = useState(false)
+
+  const columns = width >= 1100 ? 3 : width >= 680 ? 2 : 1
+  const gutter = 26
+  const pad = width >= 680 ? 36 : 22
+  const contentWidth = Math.min(width, 1180) - space.xl * 2 - pad * 2 - 16
+  const cardWidth = Math.floor((contentWidth - gutter * (columns - 1)) / columns)
+
+  const sorted = useMemo(() => [...store.boards].sort((a, b) => b.updatedAt - a.updatedAt), [store.boards])
+
+  const openBoard = (id: string) => {
+    store.setActiveId(id)
+    router.push(`/board/${id}`)
+  }
+
+  const newBoard = () => {
+    const board = store.createBoard()
+    router.push(`/board/${board.id}`)
+  }
+
+  const remove = (board: Board) => {
+    const index = store.boards.findIndex((b) => b.id === board.id)
+    store.deleteBoard(board.id)
+    setMenuBoard(null)
+    toast({ message: `Deleted “${board.name}”.`, action: { label: 'Undo', onPress: () => store.restoreBoard(board, index) } })
+  }
+
+  const duplicate = (board: Board) => {
+    const copy = store.duplicateBoard(board.id)
+    setMenuBoard(null)
+    if (copy) toast({ message: `Made a copy: “${copy.name}”.` })
+  }
+
+  const handleAgentResult = (spec: BoardSpec) => {
+    const board = store.createBoard(spec.title ?? 'New board', spec.items)
+    setAgentOpen(false)
+    router.push(`/board/${board.id}`)
+  }
+
+  return (
+    <Screen padded={false}>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <View style={styles.shell}>
+          <View style={styles.topBar}>
+            <PressableScale onPress={() => router.push('/')} haptic="none" accessibilityLabel="Loom home">
+              <Wordmark size={22} />
+            </PressableScale>
+            <View style={{ flex: 1 }} />
+            <SyncPill
+              status={store.sync}
+              guest={store.guest}
+              onPress={() => {
+                if (store.sync === 'error') {
+                  toast({ message: store.syncError ?? 'Your boards have not been saved yet.', tone: 'error' })
+                  store.retrySync()
+                }
+              }}
+            />
+            {session.signedIn ? (
+              <PressableScale onPress={() => router.push('/account')} haptic="none" accessibilityLabel="Your account">
+                <Avatar name={session.name} imageUrl={session.imageUrl} size={34} />
+              </PressableScale>
+            ) : (
+              <Button label="Sign in" size="sm" variant="onDark" onPress={() => router.push('/sign-in')} />
+            )}
+          </View>
+
+          <View style={styles.heading}>
+            <View style={{ flex: 1, minWidth: 220 }}>
+              <AppText variant="h1" tone="light">
+                Your boards
+              </AppText>
+              <AppText variant="body" tone="lightMuted" style={{ marginTop: 4 }}>
+                {store.guest
+                  ? 'You are not signed in, so these boards are saved on this device only.'
+                  : `Signed in as ${session.email ?? session.name ?? 'you'}. Boards are saved to your account.`}
+              </AppText>
+            </View>
+            <View style={styles.headingActions}>
+              <Button label="Ideas" icon="pencil" variant="onDark" onPress={() => setAgentOpen(true)} />
+              <Button label="New board" icon="plus" variant="primary" onPress={newBoard} />
+            </View>
+          </View>
+
+          {!store.ready ? (
+            <View style={styles.loading}>
+              <ActivityIndicator color={colors.pin} />
+            </View>
+          ) : (
+            <View style={[styles.cork, corkGrain, { padding: pad }]}>
+              <View style={[styles.grid, { gap: gutter }]}>
+                <Reveal kind="rise" style={{ width: cardWidth }}>
+                <PressableScale onPress={newBoard} scaleTo={0.99} hoverStyle={{ transform: [{ translateY: -3 }] }} style={[styles.newCard, shadow('md'), { width: cardWidth, minHeight: Math.round(cardWidth * 0.68) + 74 }]}>
+                  <Rules top={80} />
+                  <Pin />
+                  <View style={styles.cardMargin} />
+                  <View style={{ paddingLeft: 26, gap: 6 }}>
+                    <AppText variant="h2" tone="blue">
+                      Start a new board
+                    </AppText>
+                    <AppText variant="body" tone="soft">
+                      Begin with an empty board and pin pictures and notes as you find them.
+                    </AppText>
+                    <View style={styles.newRow}>
+                      <Icon name="plus" size={16} color={colors.pin} />
+                      <AppText variant="label" tone="pin">
+                        Empty board
+                      </AppText>
+                    </View>
+                  </View>
+                </PressableScale>
+                </Reveal>
+
+                {sorted.map((board, n) => (
+                  <Reveal key={board.id} kind="drop" delay={90 + n * 70} tilt={n % 2 ? 2.5 : -2.5}>
+                    <BoardCard board={board} width={cardWidth} onPress={() => openBoard(board.id)} onMore={() => setMenuBoard(board)} />
+                  </Reveal>
+                ))}
+              </View>
+            </View>
+          )}
+
+          {store.guest ? (
+            <PressableScale onPress={() => router.push('/sign-in')} haptic="none" style={styles.guestNote}>
+              <AppText variant="bodySm" tone="lightMuted" style={{ flex: 1 }}>
+                Want these on your phone and your computer too? Sign in and they are saved to your account.
+              </AppText>
+              <Icon name="arrowRight" size={16} color={colors.light} />
+            </PressableScale>
+          ) : null}
+        </View>
+      </ScrollView>
+
+      <Sheet visible={!!menuBoard} onClose={() => setMenuBoard(null)} title={menuBoard?.name ?? ''}>
+        <View>
+          <MenuRow
+            icon="arrowRight"
+            label="Open"
+            onPress={() => {
+              if (menuBoard) {
+                const id = menuBoard.id
+                setMenuBoard(null)
+                openBoard(id)
+              }
+            }}
+          />
+          <MenuRow
+            icon="text"
+            label="Rename"
+            onPress={() => {
+              if (menuBoard) {
+                setRenameValue(menuBoard.name)
+                setRenaming(menuBoard)
+                setMenuBoard(null)
+              }
+            }}
+          />
+          <MenuRow icon="copy" label="Make a copy" onPress={() => menuBoard && duplicate(menuBoard)} />
+          <MenuRow icon="trash" label="Delete" danger onPress={() => menuBoard && remove(menuBoard)} />
+        </View>
+      </Sheet>
+
+      <Sheet visible={!!renaming} onClose={() => setRenaming(null)} title="Rename board">
+        <Field label="Name" value={renameValue} onChangeText={setRenameValue} autoFocus placeholder="Living room" />
+        <Button
+          label="Save"
+          variant="primary"
+          onPress={() => {
+            if (renaming) store.renameBoard(renaming.id, renameValue)
+            setRenaming(null)
+          }}
+        />
+      </Sheet>
+
+      <AgentSheet
+        visible={agentOpen}
+        onClose={() => setAgentOpen(false)}
+        mode="new-board"
+        onResult={handleAgentResult}
+      />
+      <ProviderSheet visible={providerOpen} onClose={() => setProviderOpen(false)} />
+      <Onboarding onOpenProvider={() => setProviderOpen(true)} />
+    </Screen>
+  )
+}
+
