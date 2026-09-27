@@ -224,3 +224,34 @@ export default function BoardsScreen() {
   )
 }
 
+function MenuRow({ icon, label, onPress, danger }: { icon: 'arrowRight' | 'text' | 'copy' | 'trash'; label: string; onPress: () => void; danger?: boolean }) {
+  return (
+    <PressableScale onPress={onPress} style={styles.menuRow}>
+      <Icon name={icon} size={18} color={danger ? colors.danger : colors.ink} />
+      <AppText variant="body" style={{ color: danger ? colors.danger : colors.ink, flex: 1 }}>
+        {label}
+      </AppText>
+    </PressableScale>
+  )
+}
+
+const styles = StyleSheet.create({
+  scroll: { flexGrow: 1, paddingBottom: 48 },
+  shell: { width: '100%', maxWidth: 1180, alignSelf: 'center', paddingHorizontal: space.xl },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 68 },
+  heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 16, paddingTop: 20, paddingBottom: 24 },
+  headingActions: { flexDirection: 'row', gap: 10 },
+  loading: { paddingVertical: 80, alignItems: 'center' },
+  cork: {
+    backgroundColor: colors.cork,
+    borderWidth: 8,
+    borderColor: colors.corkDark,
+    borderRadius: radius.md,
+  },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  newCard: { backgroundColor: colors.card, padding: 20, justifyContent: 'center', borderRadius: radius.xs },
+  cardMargin: { position: 'absolute', top: 0, bottom: 0, left: 22, width: 1.5, backgroundColor: 'rgba(210,56,43,0.45)' },
+  newRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
+  guestNote: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 18 },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderTopWidth: 1, borderTopColor: colors.line },
+})
