@@ -65,3 +65,37 @@ export type CommitInfo = { patches: Record<string, Partial<Item>>; copy: boolean
 
 export type MenuRequest = { screen: Pt; world: Pt; itemId: string | null }
 
+type Props = {
+  board: Board
+  selectedIds: string[]
+  tool: Tool
+  /** Space is held: pan with the left button. */
+  panHeld?: boolean
+  snap?: boolean
+  /** Touch: tapping toggles selection instead of replacing it. */
+  multiSelect?: boolean
+  onSelect: (ids: string[]) => void
+  onEdit: (item: Item) => void
+  onCommit: (info: CommitInfo) => void
+  onCameraChange: (camera: Camera) => void
+  onViewChange?: (view: CanvasView) => void
+  /** Live positions of items being dragged, resized or rotated (empty when idle). For the minimap. */
+  onDraftChange?: (drafts: Record<string, Partial<Item>>) => void
+  onContextMenu?: (request: MenuRequest) => void
+  /** The connect tool joined two items. */
+  onConnect?: (from: string, to: string) => void
+  /** Edit this note or heading right on the board. Null when not editing. */
+  inlineEditId?: string | null
+  onInlineCommit?: (id: string, text: string | null) => void
+  onDropFiles?: (files: File[], world: Pt) => void
+  /** Reported once per kind of thing the user does, for the tutorial. */
+  onAction?: (name: 'pan' | 'zoom' | 'marquee' | 'move' | 'resize' | 'rotate') => void
+  apiRef?: Ref<CanvasApi>
+  /** Floating bar above the selection (screen-space anchor: top centre of the frame). */
+  renderSelectionBar?: (anchor: { x: number; y: number; below: boolean }) => ReactNode
+  /** Quick actions over a hovered item (web and desktop). */
+  renderHoverBar?: (item: Item, anchor: { x: number; y: number }) => ReactNode
+  /** Overlays that live inside the canvas area (minimap, zoom controls, ...). */
+  children?: ReactNode
+}
+
