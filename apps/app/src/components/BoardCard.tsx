@@ -114,3 +114,21 @@ export function BoardCard({ board, width, onPress, onMore }: CardProps) {
   )
 }
 
+function timeAgo(at: number) {
+  const minutes = Math.round((Date.now() - at) / 60000)
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes} min ago`
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return `${hours} h ago`
+  const days = Math.round(hours / 24)
+  return days === 1 ? 'yesterday' : `${days} days ago`
+}
+
+const lift = (Platform.OS === 'web' ? { transitionProperty: 'transform, box-shadow', transitionDuration: '180ms', transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)' } : {}) as object
+
+const styles = StyleSheet.create({
+  card: { backgroundColor: colors.mount, padding: 10, borderRadius: radius.xs },
+  corkEmpty: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cork },
+  meta: { paddingTop: 12, paddingBottom: 4, paddingHorizontal: 2, paddingRight: 40 },
+  more: { position: 'absolute', right: 8, bottom: 6, width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+})
