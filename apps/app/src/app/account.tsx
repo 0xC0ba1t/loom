@@ -105,3 +105,29 @@ export default function AccountScreen() {
   )
 }
 
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.fact}>
+      <AppText variant="bodySm" tone="muted" style={{ flex: 1 }}>
+        {label}
+      </AppText>
+      <AppText variant="label" tone="ink">
+        {value}
+      </AppText>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.walnut },
+  scroll: { flexGrow: 1, paddingHorizontal: space.lg },
+  top: { width: '100%', maxWidth: 560, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', height: 56, marginBottom: 12 },
+  card: { width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: colors.card, borderRadius: radius.xs, marginTop: 12 },
+  margin: { position: 'absolute', top: 0, bottom: 0, left: 30, width: 1.5, backgroundColor: 'rgba(210,56,43,0.45)' },
+  body: { paddingVertical: 32, paddingRight: 28, paddingLeft: 52, gap: 16 },
+  profile: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  statusRow: { flexDirection: 'row', alignSelf: 'flex-start', backgroundColor: colors.walnut, borderRadius: radius.md },
+  facts: { borderTopWidth: 1, borderTopColor: colors.cardLine },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: colors.cardLine },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+})
