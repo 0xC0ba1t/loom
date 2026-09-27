@@ -99,3 +99,36 @@ type Props = {
   children?: ReactNode
 }
 
+type Ptr = { x: number; y: number; button: number; shift: boolean; ctrl: boolean; alt: boolean; touch: boolean }
+
+type Mode =
+  | { k: 'pan'; sx: number; sy: number; tx: number; ty: number; moved: boolean }
+  | {
+      k: 'move'
+      ids: string[]
+      starts: Record<string, { x: number; y: number }>
+      box: Rect
+      sw: Pt
+      moved: boolean
+      clicked: string
+      toggled: boolean
+      alreadySelected: boolean
+      copy: boolean
+    }
+  | { k: 'marquee'; start: Pt; base: string[]; moved: boolean; sx: number; sy: number }
+  | { k: 'resize'; handle: HandleId; ids: string[]; starts: Record<string, Item>; box: Rect; keepAspect: boolean }
+  | { k: 'rotate'; ids: string[]; starts: Record<string, Item>; c: Pt; a0: number }
+  | { k: 'connect'; from: string }
+  | { k: 'pinch'; dist: number; zoom: number; tx: number; ty: number; mx: number; my: number }
+
+const CURSORS: Record<HandleId, string> = {
+  nw: 'nwse-resize',
+  se: 'nwse-resize',
+  ne: 'nesw-resize',
+  sw: 'nesw-resize',
+  n: 'ns-resize',
+  s: 'ns-resize',
+  e: 'ew-resize',
+  w: 'ew-resize',
+}
+
