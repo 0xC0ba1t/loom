@@ -55,3 +55,36 @@ export default function SignInRoute() {
   )
 }
 
+function SetupPanel() {
+  return (
+    <View style={{ gap: 16 }}>
+      <AppText variant="h1" tone="blue">
+        Sign-in is not available
+      </AppText>
+      <AppText variant="body" tone="soft">
+        This version of Loom has no accounts yet, so boards are saved on this device only.
+      </AppText>
+      {__DEV__ ? (
+        <View style={styles.setupBox}>
+          <AppText variant="label" tone="soft">
+            For the developer: to turn accounts on
+          </AppText>
+          <AppText variant="bodySm" tone="soft">
+            1. Create an app at dashboard.clerk.com and switch on email and Google.
+          </AppText>
+          <AppText variant="bodySm" tone="soft">
+            2. Put the publishable key in apps/app/.env as EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY.
+          </AppText>
+          <AppText variant="bodySm" tone="soft">
+            3. Put CLERK_SECRET_KEY in the Vercel project settings and deploy.
+          </AppText>
+          <AppText variant="meta" tone="muted">
+            Server: {API_ORIGIN ? API_ORIGIN.replace(/^https?:\/\//, '') : 'not set'}
+          </AppText>
+        </View>
+      ) : null}
+      <Button label="Continue as a guest" variant="primary" size="lg" onPress={() => router.replace('/boards')} fullWidth />
+    </View>
+  )
+}
+
