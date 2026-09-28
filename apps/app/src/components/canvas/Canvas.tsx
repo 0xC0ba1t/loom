@@ -132,3 +132,55 @@ const CURSORS: Record<HandleId, string> = {
   w: 'ew-resize',
 }
 
+export function Canvas(props: Props) {
+  const { board, selectedIds, tool, panHeld, snap = true, multiSelect, onSelect, onEdit, onCommit, onCameraChange, onViewChange, onContextMenu, onDropFiles, onAction } = props
+
+  const { highContrast } = useA11y()
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  const [view, setView] = useState({ tx: 0, ty: 0, zoom: board.camera.zoom })
+  const [drafts, setDrafts] = useState<Record<string, Partial<Item>>>({})
+  const [marquee, setMarquee] = useState<Rect | null>(null)
+  const [guides, setGuides] = useState<Guide[]>([])
+  const [hoverId, setHoverId] = useState<string | null>(null)
+  const [cursor, setCursor] = useState('default')
+  const [busy, setBusy] = useState(false)
+  const [connecting, setConnecting] = useState<{ from: Pt; to: Pt; over: string | null } | null>(null)
+
+  const tx = useSharedValue(0)
+  const ty = useSharedValue(0)
+  const zoom = useSharedValue(board.camera.zoom)
+  const cam = useRef({ tx: 0, ty: 0, zoom: board.camera.zoom })
+  const mode = useRef<Mode | null>(null)
+  const sizeRef = useRef(size)
+  const itemsRef = useRef(board.items)
+  const selRef = useRef(selectedIds)
+  const draftsRef = useRef(drafts)
+  const toolRef = useRef(tool)
+  const panHeldRef = useRef(!!panHeld)
+  const snapRef = useRef(snap)
+  const multiRef = useRef(!!multiSelect)
+  const lastTap = useRef<{ id: string; at: number } | null>(null)
+  const pointers = useRef(new Map<number, Pt>())
+  const surface = useRef<View | null>(null)
+  const raf = useRef<number | null>(null)
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const reported = useRef(new Set<string>())
+  const seen = useRef<{ id: string; ids: Set<string> }>({ id: '', ids: new Set() })
+  const cbs = useRef({ onSelect, onEdit, onCommit, onCameraChange, onViewChange, onContextMenu, onDropFiles, onAction, onConnect: props.onConnect, onInlineCommit: props.onInlineCommit })
+
+  sizeRef.current = size
+  itemsRef.current = board.items
+  selRef.current = selectedIds
+  draftsRef.current = drafts
+  toolRef.current = tool
+  panHeldRef.current = !!panHeld
+  snapRef.current = snap
+  multiRef.current = !!multiSelect
+  cbs.current = { onSelect, onEdit, onCommit, onCameraChange, onViewChange, onContextMenu, onDropFiles, onAction, onConnect: props.onConnect, onInlineCommit: props.onInlineCommit }
+
+  const report = (name: Parameters<NonNullable<Props['onAction']>>[0]) => {
+    if (reported.current.has(name)) return
+    reported.current.add(name)
+    cbs.current.onAction?.(name)
+  }
+
