@@ -88,3 +88,35 @@ function SetupPanel() {
   )
 }
 
+type Mode = 'signin' | 'signup'
+type Step = 'form' | 'verify-signup' | 'factor'
+type Factor = { strategy: 'email_code' | 'phone_code' | 'totp' | 'backup_code'; first: boolean; hint: string }
+
+function clerkError(error: unknown): { code?: string; message: string } {
+  if (isClerkAPIResponseError(error)) {
+    const e = error.errors[0]
+    return { code: e?.code, message: e?.longMessage ?? e?.message ?? 'That did not work. Try again.' }
+  }
+  const v = error as { message?: string }
+  return { message: v?.message ?? 'That did not work. Try again.' }
+}
+
+function AuthForm() {
+  const clerk = useClerk()
+  const { signIn, setActive: setActiveSignIn } = useSignIn()
+  const { signUp, setActive: setActiveSignUp } = useSignUp()
+  const [mode, setMode] = useState<Mode>('signin')
+  const [step, setStep] = useState<Step>('form')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [code, setCode] = useState('')
+  const [factor, setFactor] = useState<Factor | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const finish = async (sessionId: string | null | undefined, activate?: (o: { session: string }) => Promise<void>) => {
+    if (!sessionId) throw new Error('Sign-in finished but no session was created. Try again.')
+    await (activate ?? setActiveSignIn)?.({ session: sessionId })
+    router.replace('/boards')
+  }
+
