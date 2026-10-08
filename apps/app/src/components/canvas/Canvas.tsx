@@ -184,3 +184,106 @@ export function Canvas(props: Props) {
     cbs.current.onAction?.(name)
   }
 
+  /* ------------------------------------------------------------ camera */
+
+  const publish = useCallback(() => {
+    if (raf.current !== null) return
+    raf.current = requestAnimationFrame(() => {
+      raf.current = null
+      const { tx: x, ty: y, zoom: z } = cam.current
+      setView({ tx: x, ty: y, zoom: z })
+      const { w, h } = sizeRef.current
+      cbs.current.onViewChange?.({ tx: x, ty: y, zoom: z, w, h })
+    })
+  }, [])
+
+  const commitCamera = useCallback(() => {
+    const { tx: x, ty: y, zoom: z } = cam.current
+    const { w, h } = sizeRef.current
+    if (!w || !h) return
+    cbs.current.onCameraChange({ cx: (w / 2 - x) / z - ORIGIN, cy: (h / 2 - y) / z - ORIGIN, zoom: z })
+  }, [])
+
+  const setCam = useCallback(
+    (next: { tx: number; ty: number; zoom: number }, animate = false) => {
+      cam.current = next
+      if (animate) {
+        tx.value = withTiming(next.tx, { duration: 260 })
+        ty.value = withTiming(next.ty, { duration: 260 })
+        zoom.value = withTiming(next.zoom, { duration: 260 })
+      } else {
+        tx.value = next.tx
+        ty.value = next.ty
+        zoom.value = next.zoom
+      }
+      publish()
+    },
+    [tx, ty, zoom, publish],
+  )
+
+  const zoomAt = useCallback(
+    (nextZoom: number, fx: number, fy: number, animate = false) => {
+      const { tx: x, ty: y, zoom: z } = cam.current
+      const zz = clamp(nextZoom, MIN_ZOOM, MAX_ZOOM)
+      const k = zz / z
+      setCam({ zoom: zz, tx: fx - (fx - x) * k, ty: fy - (fy - y) * k }, animate)
+    },
+    [setCam],
+  )
+
+  const toWorld = useCallback((x: number, y: number): Pt => ({ x: (x - cam.current.tx) / cam.current.zoom - ORIGIN, y: (y - cam.current.ty) / cam.current.zoom - ORIGIN }), [])
+  const toScreen = useCallback((p: Pt): Pt => ({ x: (p.x + ORIGIN) * cam.current.zoom + cam.current.tx, y: (p.y + ORIGIN) * cam.current.zoom + cam.current.ty }), [])
+
+  const focus = useCallback(
+    (rect: Rect, opts?: { pad?: number; maxZoom?: number; animate?: boolean }) => {
+      const { w, h } = sizeRef.current
+      if (!w || !h) return
+      const pad = opts?.pad ?? 90
+      const z = clamp(Math.min((w - pad * 2) / Math.max(rect.w, 1), (h - pad * 2) / Math.max(rect.h, 1)), MIN_ZOOM, opts?.maxZoom ?? 1.6)
+      const cx = rect.x + rect.w / 2
+      const cy = rect.y + rect.h / 2
+      setCam({ zoom: z, tx: w / 2 - (cx + ORIGIN) * z, ty: h / 2 - (cy + ORIGIN) * z }, opts?.animate ?? true)
+      setTimeout(commitCamera, 300)
+    },
+    [setCam, commitCamera],
+  )
+
+  useImperativeHandle(
+    props.apiRef,
+    (): CanvasApi => ({
+      fit: (items, animate = true) => {
+        const list = items ?? itemsRef.current
+        const box = unionBounds(list)
+        if (box) focus(box, { animate })
+        else setCam({ tx: sizeRef.current.w / 2 - ORIGIN * 0.8, ty: sizeRef.current.h / 2 - ORIGIN * 0.8, zoom: 0.8 }, animate)
+      },
+      focus,
+      zoomBy: (factor) => {
+        zoomAt(cam.current.zoom * factor, sizeRef.current.w / 2, sizeRef.current.h / 2, true)
+        setTimeout(commitCamera, 300)
+        report('zoom')
+      },
+      zoomTo: (z) => {
+        zoomAt(z, sizeRef.current.w / 2, sizeRef.current.h / 2, true)
+        setTimeout(commitCamera, 300)
+      },
+      panTo: (wx, wy) => {
+        const { w, h } = sizeRef.current
+        setCam({ zoom: cam.current.zoom, tx: w / 2 - (wx + ORIGIN) * cam.current.zoom, ty: h / 2 - (wy + ORIGIN) * cam.current.zoom }, false)
+      },
+      panBy: (dx, dy) => {
+        setCam({ zoom: cam.current.zoom, tx: cam.current.tx + dx, ty: cam.current.ty + dy })
+        report('pan')
+      },
+      viewCenter: () => toWorld(sizeRef.current.w / 2, sizeRef.current.h / 2),
+      screenToWorld: toWorld,
+      getView: () => ({ ...cam.current, w: sizeRef.current.w, h: sizeRef.current.h }),
+      restore: (v) => {
+        setCam({ tx: v.tx, ty: v.ty, zoom: v.zoom }, true)
+        setTimeout(commitCamera, 300)
+      },
+    }),
+     
+    [focus, setCam, zoomAt, commitCamera, toWorld],
+  )
+
