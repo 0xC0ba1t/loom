@@ -287,3 +287,41 @@ export function Canvas(props: Props) {
     [focus, setCam, zoomAt, commitCamera, toWorld],
   )
 
+  /* initial framing, and whenever the board or viewport first gets a size */
+  useEffect(() => {
+    if (!size.w || !size.h) return
+    const { cx, cy, zoom: z } = board.camera
+    setCam({ tx: size.w / 2 - (cx + ORIGIN) * z, ty: size.h / 2 - (cy + ORIGIN) * z, zoom: z })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [board.id, size.w > 0, size.h > 0])
+
+  /* ------------------------------------------------------------ geometry helpers */
+
+  const live = (id: string): Item | undefined => {
+    const base = itemsRef.current.find((i) => i.id === id)
+    if (!base) return undefined
+    const d = draftsRef.current[id]
+    return d ? { ...base, ...d } : base
+  }
+
+  const visibleItems = () => itemsRef.current.filter((i) => !i.hidden)
+
+  const topHit = (p: Pt): Item | null => {
+    const pad = 2 / cam.current.zoom
+    const list = visibleItems()
+    for (let i = list.length - 1; i >= 0; i--) {
+      const it = list[i]!
+      if (it.kind === 'connector') continue
+      if (it.kind === 'frame') {
+        // A frame is picked by its title strip or its border, so the things inside stay easy to grab.
+        const edge = 9 / cam.current.zoom
+        const inside = p.x >= it.x && p.x <= it.x + it.w && p.y >= it.y && p.y <= it.y + it.h
+        const nearEdge = inside && (p.x - it.x < edge || it.x + it.w - p.x < edge || p.y - it.y < edge || it.y + it.h - p.y < edge)
+        if (inside && (p.y - it.y < 34 || nearEdge)) return it
+        continue
+      }
+      if (hit(it, p, pad)) return it
+    }
+    return null
+  }
+
