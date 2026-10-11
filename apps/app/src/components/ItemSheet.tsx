@@ -69,3 +69,19 @@ export function ItemSheet({ item, onClose, onSave, onDelete }: Props) {
   )
 }
 
+const styles = StyleSheet.create({
+  input: {
+    minHeight: 140,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: colors.lineStrong,
+    backgroundColor: colors.mount,
+    padding: 12,
+    fontFamily: font.regular,
+    fontSize: 16,
+    lineHeight: 24,
+    color: colors.blue,
+    textAlignVertical: 'top',
+  },
+  footerRow: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md },
+})
