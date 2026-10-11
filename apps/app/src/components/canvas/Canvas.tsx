@@ -325,3 +325,36 @@ export function Canvas(props: Props) {
     return null
   }
 
+  /** The connector closest to a world point, if one is near enough to count as a click. */
+  const connectorAt = (p: Pt, touch = false): Item | null => {
+    const list = visibleItems()
+    const reach = (touch ? 16 : 8) / cam.current.zoom
+    for (let i = list.length - 1; i >= 0; i--) {
+      const c = list[i]!
+      if (c.kind !== 'connector') continue
+      const shape = connectorShape(c, list)
+      if (shape && distToConnector(p, shape) <= reach) return c
+    }
+    return null
+  }
+
+  /** The frame the selection handles are drawn on, in world space. Null when nothing is editable. */
+  const selectionFrame = (ids: string[]): { box: Rect; rotation: number; single: Item | null } | null => {
+    const items = ids.map(live).filter((i): i is Item => !!i && i.kind !== 'connector')
+    if (!items.length) return null
+    if (items.length === 1) {
+      const it = items[0]!
+      return { box: { x: it.x, y: it.y, w: it.w, h: it.h }, rotation: it.rotation, single: it }
+    }
+    const box = unionBounds(items)
+    return box ? { box, rotation: 0, single: null } : null
+  }
+
+  const framePoint = (frame: { box: Rect; rotation: number }, vx: number, vy: number, extra = 0): Pt => {
+    const c = { x: frame.box.x + frame.box.w / 2, y: frame.box.y + frame.box.h / 2 }
+    const a = (frame.rotation * Math.PI) / 180
+    const dx = (vx * frame.box.w) / 2
+    const dy = (vy * frame.box.h) / 2 + (vy === 0 ? 0 : 0) + extra
+    return { x: c.x + dx * Math.cos(a) - dy * Math.sin(a), y: c.y + dx * Math.sin(a) + dy * Math.cos(a) }
+  }
+
