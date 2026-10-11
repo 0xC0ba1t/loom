@@ -291,3 +291,32 @@ export function Inspector({ items, actions, floating }: Props) {
   return floating ? <Reveal kind="slideRight" pointerEvents="box-none" style={StyleSheet.absoluteFill}>{panel}</Reveal> : panel
 }
 
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <AppText variant="label" tone="muted" style={styles.sectionTitle}>
+        {title}
+      </AppText>
+      <View style={{ gap: 8 }}>{children}</View>
+    </View>
+  )
+}
+
+function Chipbtn({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <PressableScale haptic="none" onPress={onPress} hoverStyle={{ backgroundColor: 'rgba(36,29,21,0.07)' }} style={styles.chipBtn}>
+      <AppText variant="bodySm" tone="ink">
+        {label}
+      </AppText>
+    </PressableScale>
+  )
+}
+
+function Toggle({ icon, label, on, onPress, hideIcon }: { icon: IconName; label: string; on: boolean; onPress: () => void; hideIcon?: string }) {
+  return (
+    <PressableScale haptic="none" tip={label} tipSide="top" onPress={onPress} hoverStyle={{ backgroundColor: on ? colors.pinSoft : 'rgba(36,29,21,0.07)' }} style={[styles.toggle, on && styles.toggleOn]}>
+      {hideIcon === 'pin' ? <View style={[styles.pinGlyph, { backgroundColor: on ? colors.pin : colors.faint }]} /> : <Icon name={icon} size={17} color={on ? colors.pinDeep : colors.inkSoft} />}
+    </PressableScale>
+  )
+}
+
