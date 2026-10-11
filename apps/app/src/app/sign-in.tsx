@@ -304,3 +304,62 @@ function AuthForm() {
   )
 }
 
+/** Web: send the browser to Google and back to /sso-callback, which finishes the sign-in. */
+function WebGoogle({ onError }: { onError: (m: string | null) => void }) {
+  const { signIn } = useSignIn()
+  const [busy, setBusy] = useState(false)
+  return (
+    <Button
+      label="Continue with Google"
+      variant="secondary"
+      size="lg"
+      fullWidth
+      loading={busy}
+      onPress={() => {
+        if (!signIn) return onError('Sign-in is still loading. Try again in a moment.')
+        setBusy(true)
+        onError(null)
+        signIn
+          .authenticateWithRedirect({ strategy: 'oauth_google', redirectUrl: `${APP_ORIGIN}/sso-callback`, redirectUrlComplete: `${APP_ORIGIN}/boards` })
+          .catch((e: unknown) => {
+            setBusy(false)
+            onError(clerkError(e).message)
+          })
+      }}
+    />
+  )
+}
+
+/** Android and iOS: Clerk's SSO flow in the system browser, returning to the loom:// link. */
+function NativeSso({ onError }: { onError: (m: string | null) => void }) {
+  const { startSSOFlow } = useSSO()
+  const [busy, setBusy] = useState<string | null>(null)
+
+  const run = async (strategy: 'oauth_google' | 'oauth_apple') => {
+    setBusy(strategy)
+    onError(null)
+    try {
+      const redirectUrl = AuthSession.makeRedirectUri({ scheme: 'loom', path: 'sso-callback' })
+      const { createdSessionId, setActive } = await startSSOFlow({ strategy, redirectUrl })
+      if (createdSessionId && setActive) {
+        await setActive({ session: createdSessionId })
+        router.replace('/boards')
+      } else {
+        onError('That sign-in was cancelled or needs another step.')
+      }
+    } catch (e) {
+      const { code, message } = clerkError(e)
+      onError(code === 'session_exists' ? 'You are already signed in. Close this screen.' : message)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <>
+      <Button label="Continue with Google" variant="secondary" size="lg" fullWidth loading={busy === 'oauth_google'} onPress={() => void run('oauth_google')} />
+      {Platform.OS === 'ios' ? <Button label="Continue with Apple" variant="secondary" size="lg" fullWidth loading={busy === 'oauth_apple'} onPress={() => void run('oauth_apple')} /> : null}
+    </>
+  )
+}
+
