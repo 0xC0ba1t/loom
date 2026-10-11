@@ -47,3 +47,53 @@ import { colors, radius, shadow, space } from '../../core/theme'
 import { useTutorial } from '../../core/tutorial'
 import type { BoardSpec, ImageFilters, Item, NoteColor } from '../../core/types'
 
+const isWeb = Platform.OS === 'web'
+
+export default function BoardScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>()
+  const board = useBoard(id)
+  const store = useLoom()
+  const toast = useToast()
+  const tutorial = useTutorial()
+  const insets = useSafeAreaInsets()
+  const { width } = useWindowDimensions()
+  const wide = width > 900
+  // Phones and narrow windows get a touch layout: sheets instead of popovers, a dock instead of a toolbar.
+  const compact = !isWeb || width < 720
+
+  const api = useRef<CanvasApi>(null)
+  const [view, setView] = useState<CanvasView>({ tx: 0, ty: 0, zoom: 1, w: 0, h: 0 })
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [tool, setTool] = useState<Tool>('select')
+  const [spaceHeld, setSpaceHeld] = useState(false)
+  const [snap, setSnap] = useState(true)
+  const [multi, setMulti] = useState(false)
+  const [minimap, setMinimap] = useState(true)
+  const [inspector, setInspector] = useState(false)
+  const [menu, setMenu] = useState<{ at: { x: number; y: number }; entries: MenuEntry[]; title?: string } | null>(null)
+  const [editing, setEditing] = useState<Item | null>(null)
+  const [addOpen, setAddOpen] = useState(false)
+  const [agentOpen, setAgentOpen] = useState(false)
+  const [providerOpen, setProviderOpen] = useState(false)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
+  const [layers, setLayers] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [versionsOpen, setVersionsOpen] = useState(false)
+  const [inlineId, setInlineId] = useState<string | null>(null)
+  const a11y = useA11y()
+  const [renaming, setRenaming] = useState(false)
+  const [renameValue, setRenameValue] = useState('')
+  const [presenting, setPresenting] = useState<number | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [drafts, setDrafts] = useState<Record<string, Partial<Item>>>({})
+  const beforePresent = useRef<{ tx: number; ty: number; zoom: number } | null>(null)
+
+  const items = useMemo(() => board?.items ?? [], [board?.items])
+  const selected = useMemo(() => items.filter((i) => selectedIds.includes(i.id)), [items, selectedIds])
+  const hist = board ? store.history(board.id) : { canUndo: false, canRedo: false }
+
+  useEffect(() => {
+    void storage.get<boolean>(KEYS.minimap).then((v) => v !== null && setMinimap(v))
+  }, [])
+
