@@ -97,3 +97,32 @@ export default function BoardScreen() {
     void storage.get<boolean>(KEYS.minimap).then((v) => v !== null && setMinimap(v))
   }, [])
 
+  // Drop selected ids that no longer exist (undo, delete elsewhere).
+  useEffect(() => {
+    const live = new Set(items.map((i) => i.id))
+    setSelectedIds((ids) => (ids.every((x) => live.has(x)) ? ids : ids.filter((x) => live.has(x))))
+  }, [items])
+
+  /* Keep the latest state reachable from the single keyboard listener. */
+  const S = useRef<{ board: typeof board; items: Item[]; selected: Item[]; selectedIds: string[] } | null>(null)
+  S.current = { board, items, selected, selectedIds }
+
+  const ordered = useMemo(() => readingOrder(items.filter((i) => !i.hidden)), [items])
+
+  /* ------------------------------------------------------------ helpers */
+
+  const centerPoint = (): Pt => api.current?.viewCenter() ?? { x: 0, y: 0 }
+  const resetMenu = useCallback(() => setMenu(null), [])
+  const select = useCallback((ids: string[]) => setSelectedIds(ids), [])
+
+  const patch = (ids: string[], p: Partial<Item>, key?: string) => {
+    if (!board || !ids.length) return
+    const patches: Record<string, Partial<Item>> = {}
+    ids.forEach((i) => (patches[i] = p))
+    store.patchItems(board.id, patches, key)
+  }
+
+  const patchMany = (p: Record<string, Partial<Item>>, key?: string) => {
+    if (board && Object.keys(p).length) store.patchItems(board.id, p, key)
+  }
+
