@@ -358,3 +358,317 @@ export function Canvas(props: Props) {
     return { x: c.x + dx * Math.cos(a) - dy * Math.sin(a), y: c.y + dx * Math.sin(a) + dy * Math.cos(a) }
   }
 
+  /** What is under a screen point on the selection frame: a resize handle, or the rotate knob. */
+  const handleAt = (sx: number, sy: number, touch: boolean): { type: 'resize'; handle: HandleId } | { type: 'rotate' } | null => {
+    const ids = selRef.current.filter((id) => !live(id)?.locked)
+    if (!ids.length || ids.length !== selRef.current.length) return null
+    if (ids.some((id) => live(id)?.kind === 'connector')) return null
+    const frame = selectionFrame(ids)
+    if (!frame) return null
+    const r = touch ? 22 : 9
+    const knob = toScreen(framePoint(frame, 0, -1, -(34 / cam.current.zoom)))
+    if (Math.hypot(knob.x - sx, knob.y - sy) <= r + 3) return { type: 'rotate' }
+    for (const id of HANDLE_IDS) {
+      const [vx, vy] = HANDLE_VEC[id]
+      const p = toScreen(framePoint(frame, vx, vy))
+      if (Math.hypot(p.x - sx, p.y - sy) <= r) return { type: 'resize', handle: id }
+    }
+    return null
+  }
+
+  /* ------------------------------------------------------------ pointer pipeline */
+
+  const down = (p: Ptr) => {
+    if (mode.current?.k === 'pinch') return
+    const wantsPan = p.button === 1 || panHeldRef.current || toolRef.current === 'hand' || (p.button === 0 && p.touch && false)
+    if (wantsPan) {
+      mode.current = { k: 'pan', sx: p.x, sy: p.y, tx: cam.current.tx, ty: cam.current.ty, moved: false }
+      setCursor('grabbing')
+      return
+    }
+    if (p.button !== 0) return
+
+    if (toolRef.current === 'connect') {
+      const w = toWorld(p.x, p.y)
+      const t = topHit(w)
+      if (t && t.kind !== 'frame') {
+        mode.current = { k: 'connect', from: t.id }
+        setConnecting({ from: center(t), to: w, over: null })
+      }
+      return
+    }
+
+    const handle = handleAt(p.x, p.y, p.touch)
+    if (handle) {
+      const ids = selRef.current
+      const starts: Record<string, Item> = {}
+      ids.forEach((id) => {
+        const it = live(id)
+        if (it) starts[id] = it
+      })
+      const items = Object.values(starts)
+      if (handle.type === 'rotate') {
+        const box = items.length === 1 ? null : unionBounds(items)
+        const c = box ? { x: box.x + box.w / 2, y: box.y + box.h / 2 } : center(items[0]!)
+        const w = toWorld(p.x, p.y)
+        mode.current = { k: 'rotate', ids, starts, c, a0: Math.atan2(w.y - c.y, w.x - c.x) }
+      } else {
+        const box = items.length === 1 ? { x: items[0]!.x, y: items[0]!.y, w: items[0]!.w, h: items[0]!.h } : (unionBounds(items) as Rect)
+        const isCorner = ['nw', 'ne', 'se', 'sw'].includes(handle.handle)
+        const imageLike = items.length > 1 || items[0]!.kind === 'image' || items[0]!.kind === 'swatch'
+        mode.current = {
+          k: 'resize',
+          handle: handle.handle,
+          ids,
+          starts,
+          box,
+          keepAspect: isCorner && (imageLike ? !p.shift : p.shift),
+        }
+      }
+      return
+    }
+
+    const world = toWorld(p.x, p.y)
+    const target = topHit(world) ?? connectorAt(world, p.touch)
+
+    if (target) {
+      const already = selRef.current.includes(target.id)
+      let ids = selRef.current
+      let toggled = false
+      if (p.shift || (p.touch && multiRef.current)) {
+        if (already) toggled = true // decided on release (a drag keeps it)
+        else {
+          ids = expandGroups(itemsRef.current, [...ids, target.id])
+          cbs.current.onSelect(ids)
+        }
+      } else if (!already) {
+        ids = expandGroups(itemsRef.current, [target.id])
+        cbs.current.onSelect(ids)
+      }
+      let movable = ids.map(live).filter((i): i is Item => !!i && !i.locked && i.kind !== 'connector')
+      // Moving a frame carries what is inside it.
+      for (const f of movable.filter((i) => i.kind === 'frame')) {
+        for (const kid of frameKids(f, itemsRef.current)) if (!movable.some((m) => m.id === kid.id)) movable = [...movable, kid]
+      }
+      const starts: Record<string, { x: number; y: number }> = {}
+      movable.forEach((i) => (starts[i.id] = { x: i.x, y: i.y }))
+      mode.current = {
+        k: 'move',
+        ids: movable.map((i) => i.id),
+        starts,
+        box: unionBounds(movable) ?? { x: 0, y: 0, w: 0, h: 0 },
+        sw: world,
+        moved: false,
+        clicked: target.id,
+        toggled,
+        alreadySelected: already,
+        copy: p.alt,
+      }
+      return
+    }
+
+    // Empty canvas.
+    if (p.touch && !multiRef.current) {
+      mode.current = { k: 'pan', sx: p.x, sy: p.y, tx: cam.current.tx, ty: cam.current.ty, moved: false }
+      return
+    }
+    mode.current = { k: 'marquee', start: world, base: p.shift ? selRef.current : [], moved: false, sx: p.x, sy: p.y }
+  }
+
+  const move = (p: Ptr) => {
+    const m = mode.current
+    if (!m) {
+      if (Platform.OS === 'web' && !p.touch) hoverAt(p)
+      return
+    }
+    if (m.k === 'connect') {
+      const w = toWorld(p.x, p.y)
+      const over = topHit(w)
+      const src = live(m.from)
+      setConnecting({ from: src ? center(src) : w, to: w, over: over && over.id !== m.from && over.kind !== 'frame' ? over.id : null })
+      return
+    }
+    if (m.k === 'pan') {
+      const moved = m.moved || Math.abs(p.x - m.sx) > 3 || Math.abs(p.y - m.sy) > 3
+      mode.current = { ...m, moved }
+      setCam({ zoom: cam.current.zoom, tx: m.tx + (p.x - m.sx), ty: m.ty + (p.y - m.sy) })
+      if (moved) report('pan')
+      return
+    }
+    if (m.k === 'move') {
+      const w = toWorld(p.x, p.y)
+      let dx = w.x - m.sw.x
+      let dy = w.y - m.sw.y
+      const moved = m.moved || Math.hypot(dx, dy) * cam.current.zoom > 3
+      if (!moved) return
+      let g: Guide[] = []
+      if (snapRef.current && !p.ctrl && m.ids.length) {
+        const moving: Rect = { x: m.box.x + dx, y: m.box.y + dy, w: m.box.w, h: m.box.h }
+        const others = visibleItems()
+          .filter((i) => !m.ids.includes(i.id) && i.kind !== 'connector')
+          .map(bounds)
+        const s = snapMove(moving, others, (p.touch ? 10 : 7) / cam.current.zoom)
+        dx += s.dx
+        dy += s.dy
+        g = s.guides
+      }
+      mode.current = { ...m, moved }
+      const next: Record<string, Partial<Item>> = {}
+      m.ids.forEach((id) => (next[id] = { x: Math.round(m.starts[id]!.x + dx), y: Math.round(m.starts[id]!.y + dy) }))
+      setDrafts(next)
+      setGuides(g)
+      if (m.copy) setCursor('copy')
+      return
+    }
+    if (m.k === 'marquee') {
+      const moved = m.moved || Math.abs(p.x - m.sx) > 3 || Math.abs(p.y - m.sy) > 3
+      mode.current = { ...m, moved }
+      if (!moved) return
+      const w = toWorld(p.x, p.y)
+      const rect = normRect(m.start, w)
+      setMarquee(rect)
+      const hitIds = visibleItems()
+        .filter((i) => !i.locked && i.kind !== 'connector' && rectsOverlap(bounds(i), rect))
+        .map((i) => i.id)
+      const ids = expandGroups(itemsRef.current, [...new Set([...m.base, ...hitIds])])
+      cbs.current.onSelect(ids)
+      return
+    }
+    if (m.k === 'resize') {
+      const w = toWorld(p.x, p.y)
+      const ids = m.ids
+      if (ids.length === 1) {
+        const patch = resizeItem(m.starts[ids[0]!]!, m.handle, w, m.keepAspect)
+        setDrafts({ [ids[0]!]: patch })
+      } else {
+        const [hx, hy] = HANDLE_VEC[m.handle]
+        const ax = hx === 0 ? m.box.x : hx > 0 ? m.box.x : m.box.x + m.box.w
+        const ay = hy === 0 ? m.box.y : hy > 0 ? m.box.y : m.box.y + m.box.h
+        let sx = hx === 0 ? 1 : clamp((hx > 0 ? w.x - ax : ax - w.x) / m.box.w, 0.05, 40)
+        let sy = hy === 0 ? 1 : clamp((hy > 0 ? w.y - ay : ay - w.y) / m.box.h, 0.05, 40)
+        if (m.keepAspect && hx !== 0 && hy !== 0) {
+          const s = Math.max(sx, sy)
+          sx = s
+          sy = s
+        }
+        const next: Record<string, Partial<Item>> = {}
+        ids.forEach((id) => {
+          const it = m.starts[id]!
+          next[id] = {
+            x: Math.round(ax + (it.x - ax) * sx),
+            y: Math.round(ay + (it.y - ay) * sy),
+            w: Math.max(12, Math.round(it.w * sx)),
+            h: Math.max(12, Math.round(it.h * sy)),
+          }
+        })
+        setDrafts(next)
+      }
+      report('resize')
+      return
+    }
+    if (m.k === 'rotate') {
+      const w = toWorld(p.x, p.y)
+      let delta = ((Math.atan2(w.y - m.c.y, w.x - m.c.x) - m.a0) * 180) / Math.PI
+      if (p.shift) {
+        const first = m.starts[m.ids[0]!]!
+        delta = Math.round((first.rotation + delta) / 15) * 15 - first.rotation
+      }
+      const next: Record<string, Partial<Item>> = {}
+      m.ids.forEach((id) => {
+        const it = m.starts[id]!
+        const rot = Math.round(normDeg(it.rotation + delta) * 10) / 10
+        if (m.ids.length === 1) next[id] = { rotation: rot }
+        else {
+          const ic = center(it)
+          const a = (delta * Math.PI) / 180
+          const dx = ic.x - m.c.x
+          const dy = ic.y - m.c.y
+          const nx = m.c.x + dx * Math.cos(a) - dy * Math.sin(a)
+          const ny = m.c.y + dx * Math.sin(a) + dy * Math.cos(a)
+          next[id] = { rotation: rot, x: Math.round(nx - it.w / 2), y: Math.round(ny - it.h / 2) }
+        }
+      })
+      setDrafts(next)
+      report('rotate')
+      return
+    }
+  }
+
+  const up = (p: Ptr) => {
+    const m = mode.current
+    mode.current = null
+    setCursor(toolRef.current === 'hand' || panHeldRef.current ? 'grab' : toolRef.current === 'connect' ? 'crosshair' : 'default')
+    setGuides([])
+    setMarquee(null)
+    if (!m) return
+
+    if (m.k === 'connect') {
+      const over = topHit(toWorld(p.x, p.y))
+      setConnecting(null)
+      if (over && over.id !== m.from && over.kind !== 'frame') cbs.current.onConnect?.(m.from, over.id)
+      return
+    }
+    if (m.k === 'pan') {
+      if (m.moved) commitCamera()
+      else if (p.touch || toolRef.current !== 'hand') cbs.current.onSelect([])
+      return
+    }
+    if (m.k === 'marquee') {
+      if (!m.moved && !m.base.length) cbs.current.onSelect([])
+      else report('marquee')
+      return
+    }
+    if (m.k === 'move') {
+      if (m.moved) {
+        const patches = draftsRef.current
+        setDrafts({})
+        if (Object.keys(patches).length) {
+          cbs.current.onCommit({ patches, copy: m.copy, kind: 'move' })
+          report('move')
+        }
+        return
+      }
+      // A click: resolve what it means now.
+      if (m.toggled) {
+        const gone = new Set(expandGroups(itemsRef.current, [m.clicked]))
+        cbs.current.onSelect(selRef.current.filter((id) => !gone.has(id)))
+      }
+      else if (m.alreadySelected && selRef.current.length > 1 && !p.shift) cbs.current.onSelect(expandGroups(itemsRef.current, [m.clicked]))
+      const now = Date.now()
+      const prev = lastTap.current
+      if (prev && prev.id === m.clicked && now - prev.at < 340) {
+        const item = itemsRef.current.find((i) => i.id === m.clicked)
+        if (item && !item.locked && item.kind !== 'connector') cbs.current.onEdit(item)
+        lastTap.current = null
+      } else lastTap.current = { id: m.clicked, at: now }
+      return
+    }
+    if (m.k === 'resize' || m.k === 'rotate') {
+      const patches = draftsRef.current
+      setDrafts({})
+      if (Object.keys(patches).length) cbs.current.onCommit({ patches, copy: false, kind: m.k })
+    }
+  }
+
+  const hoverAt = (p: Ptr) => {
+    const h = handleAt(p.x, p.y, false)
+    if (h) {
+      setCursor(h.type === 'rotate' ? 'grab' : CURSORS[h.handle])
+      return
+    }
+    if (panHeldRef.current || toolRef.current === 'hand') {
+      setCursor('grab')
+      return
+    }
+    if (toolRef.current === 'connect') {
+      setCursor('crosshair')
+      return
+    }
+    const wp = toWorld(p.x, p.y)
+    const target = topHit(wp) ?? connectorAt(wp)
+    setCursor(target ? (target.locked ? 'not-allowed' : target.kind === 'connector' ? 'pointer' : 'move') : 'default')
+    if (hoverTimer.current) clearTimeout(hoverTimer.current)
+    if (target) setHoverId(target.id)
+    else hoverTimer.current = setTimeout(() => setHoverId(null), 260)
+  }
+
