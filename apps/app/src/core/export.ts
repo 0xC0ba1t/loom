@@ -41,3 +41,41 @@ function loadImage(src: string) {
   return p
 }
 
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  const rr = Math.max(0, Math.min(r, w / 2, h / 2))
+  ctx.beginPath()
+  ctx.moveTo(x + rr, y)
+  ctx.arcTo(x + w, y, x + w, y + h, rr)
+  ctx.arcTo(x + w, y + h, x, y + h, rr)
+  ctx.arcTo(x, y + h, x, y, rr)
+  ctx.arcTo(x, y, x + w, y, rr)
+  ctx.closePath()
+}
+
+function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  const out: string[] = []
+  for (const para of text.split('\n')) {
+    let line = ''
+    for (const word of para.split(/\s+/)) {
+      const test = line ? `${line} ${word}` : word
+      if (ctx.measureText(test).width > maxWidth && line) {
+        out.push(line)
+        line = word
+      } else line = test
+    }
+    out.push(line)
+  }
+  return out
+}
+
+function drawText(ctx: CanvasRenderingContext2D, item: Item, x: number, y: number, w: number, family: string, size: number, color: string, lh: number) {
+  ctx.font = `${item.italic ? 'italic ' : ''}${size}px ${family}`
+  ctx.fillStyle = color
+  ctx.textBaseline = 'top'
+  const lines = wrapText(ctx, item.text ?? '', w)
+  const align = item.align ?? 'left'
+  ctx.textAlign = align
+  const ax = align === 'left' ? x : align === 'center' ? x + w / 2 : x + w
+  lines.forEach((l, i) => ctx.fillText(l, ax, y + i * size * lh))
+}
+
