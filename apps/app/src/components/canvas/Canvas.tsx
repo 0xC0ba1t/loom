@@ -672,3 +672,160 @@ export function Canvas(props: Props) {
     else hoverTimer.current = setTimeout(() => setHoverId(null), 260)
   }
 
+  /* ------------------------------------------------------------ web: DOM events */
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') return
+    const el = surface.current as unknown as HTMLElement | null
+    if (!el) return
+    const rect = () => el.getBoundingClientRect()
+    const toPtr = (e: PointerEvent | MouseEvent): Ptr => {
+      const r = rect()
+      return { x: e.clientX - r.left, y: e.clientY - r.top, button: e.button, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey, touch: (e as PointerEvent).pointerType === 'touch' }
+    }
+
+    const onDown = (e: PointerEvent) => {
+      el.focus?.()
+      if (e.pointerType === 'touch') {
+        pointers.current.set(e.pointerId, { x: e.clientX - rect().left, y: e.clientY - rect().top })
+        if (pointers.current.size === 2) {
+          const [a, b] = [...pointers.current.values()]
+          mode.current = { k: 'pinch', dist: Math.hypot(a!.x - b!.x, a!.y - b!.y), zoom: cam.current.zoom, tx: cam.current.tx, ty: cam.current.ty, mx: (a!.x + b!.x) / 2, my: (a!.y + b!.y) / 2 }
+          setDrafts({})
+          return
+        }
+      }
+      if (e.button === 1) e.preventDefault()
+      try {
+        el.setPointerCapture?.(e.pointerId)
+      } catch {
+        /* a synthetic or already-released pointer: carry on without capture */
+      }
+      down(toPtr(e))
+    }
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch' && pointers.current.has(e.pointerId)) {
+        pointers.current.set(e.pointerId, { x: e.clientX - rect().left, y: e.clientY - rect().top })
+        const m = mode.current
+        if (m?.k === 'pinch' && pointers.current.size >= 2) {
+          const [a, b] = [...pointers.current.values()]
+          const dist = Math.hypot(a!.x - b!.x, a!.y - b!.y)
+          const mx = (a!.x + b!.x) / 2
+          const my = (a!.y + b!.y) / 2
+          const zz = clamp(m.zoom * (dist / Math.max(m.dist, 1)), MIN_ZOOM, MAX_ZOOM)
+          const k = zz / m.zoom
+          setCam({ zoom: zz, tx: mx - (m.mx - m.tx) * k, ty: my - (m.my - m.ty) * k })
+          report('zoom')
+          return
+        }
+      }
+      move(toPtr(e))
+    }
+    const onUp = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') {
+        pointers.current.delete(e.pointerId)
+        if (mode.current?.k === 'pinch') {
+          if (pointers.current.size < 2) {
+            mode.current = null
+            commitCamera()
+          }
+          return
+        }
+      }
+      try {
+        el.releasePointerCapture?.(e.pointerId)
+      } catch {
+        /* ignore */
+      }
+      up(toPtr(e))
+    }
+    const onCancel = (e: PointerEvent) => {
+      pointers.current.delete(e.pointerId)
+      mode.current = null
+      setDrafts({})
+      setMarquee(null)
+      setGuides([])
+    }
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      const r = rect()
+      if (e.ctrlKey || e.metaKey) {
+        const factor = Math.exp(-e.deltaY * (Math.abs(e.deltaY) > 50 ? 0.0016 : 0.01))
+        zoomAt(cam.current.zoom * factor, e.clientX - r.left, e.clientY - r.top)
+        report('zoom')
+      } else {
+        const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX
+        const dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY
+        setCam({ zoom: cam.current.zoom, tx: cam.current.tx - dx, ty: cam.current.ty - dy })
+        report('pan')
+      }
+      clearTimeout((onWheel as unknown as { t?: ReturnType<typeof setTimeout> }).t)
+      ;(onWheel as unknown as { t?: ReturnType<typeof setTimeout> }).t = setTimeout(commitCamera, 250)
+    }
+    const onContext = (e: MouseEvent) => {
+      e.preventDefault()
+      const p = toPtr(e)
+      const world = toWorld(p.x, p.y)
+      const target = topHit(world) ?? connectorAt(world)
+      if (target && !selRef.current.includes(target.id)) cbs.current.onSelect(expandGroups(itemsRef.current, [target.id]))
+      if (!target) cbs.current.onSelect([])
+      cbs.current.onContextMenu?.({ screen: { x: e.clientX, y: e.clientY }, world, itemId: target?.id ?? null })
+    }
+    const onLeave = () => {
+      if (hoverTimer.current) clearTimeout(hoverTimer.current)
+      hoverTimer.current = setTimeout(() => setHoverId(null), 260)
+    }
+    const onAux = (e: MouseEvent) => e.button === 1 && e.preventDefault() // no middle-click autoscroll
+    const onDragOver = (e: DragEvent) => {
+      if (e.dataTransfer?.types?.includes('Files')) {
+        e.preventDefault()
+        setBusy(true)
+      }
+    }
+    const onDragLeave = () => setBusy(false)
+    const onDrop = (e: DragEvent) => {
+      setBusy(false)
+      const files = [...(e.dataTransfer?.files ?? [])].filter((f) => f.type.startsWith('image/'))
+      if (!files.length) return
+      e.preventDefault()
+      const r = rect()
+      cbs.current.onDropFiles?.(files, toWorld(e.clientX - r.left, e.clientY - r.top))
+    }
+
+    el.addEventListener('pointerdown', onDown)
+    el.addEventListener('pointermove', onMove)
+    el.addEventListener('pointerup', onUp)
+    el.addEventListener('pointercancel', onCancel)
+    el.addEventListener('pointerleave', onLeave)
+    el.addEventListener('wheel', onWheel, { passive: false })
+    el.addEventListener('contextmenu', onContext)
+    el.addEventListener('auxclick', onAux)
+    el.addEventListener('dragover', onDragOver)
+    el.addEventListener('dragleave', onDragLeave)
+    el.addEventListener('drop', onDrop)
+    return () => {
+      el.removeEventListener('pointerdown', onDown)
+      el.removeEventListener('pointermove', onMove)
+      el.removeEventListener('pointerup', onUp)
+      el.removeEventListener('pointercancel', onCancel)
+      el.removeEventListener('pointerleave', onLeave)
+      el.removeEventListener('wheel', onWheel)
+      el.removeEventListener('contextmenu', onContext)
+      el.removeEventListener('auxclick', onAux)
+      el.removeEventListener('dragover', onDragOver)
+      el.removeEventListener('dragleave', onDragLeave)
+      el.removeEventListener('drop', onDrop)
+    }
+    // Handlers read everything through refs, so they are installed once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    board.items.forEach((i) => seen.current.ids.add(i.id))
+  })
+
+  useEffect(() => {
+    props.onDraftChange?.(drafts)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drafts])
+
