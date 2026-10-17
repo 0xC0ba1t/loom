@@ -389,3 +389,31 @@ export default function BoardScreen() {
       return !m
     })
 
+  /* ------------------------------------------------------------ inspector wiring */
+
+  const inspectorActions: InspectorActions = {
+    patch: (p, key) => patch(selectedIds, p, key ?? `i:${Object.keys(p).join()}`),
+    patchFilters: (f: Partial<ImageFilters>) => {
+      const patches: Record<string, Partial<Item>> = {}
+      selected.filter((i) => i.kind === 'image').forEach((i) => (patches[i.id] = { filters: { ...(i.filters ?? {}), ...f } }))
+      patchMany(patches, `filters:${Object.keys(f).join()}`)
+    },
+    align: (op: AlignOp) => patchMany(alignItems(items, selectedIds, op)),
+    distribute: (axis) => patchMany(distributeItems(items, selectedIds, axis)),
+    matchSize: (what) => patchMany(matchSize(items, selectedIds, what)),
+    grid: () => patchMany(gridArrange(items, selectedIds)),
+    group: groupSelected,
+    ungroup: () => void ungroupSelected(),
+    connect: connectSelected,
+    pullColours: () => selected[0] && void pullColours(selected[0]),
+    openLink,
+    close: () => setInspector(false),
+  }
+
+  const openInspector = () => {
+    setInspector((o) => {
+      if (!o) tutorial.mark('format')
+      return !o
+    })
+  }
+
