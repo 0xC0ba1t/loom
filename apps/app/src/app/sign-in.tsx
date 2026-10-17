@@ -363,3 +363,15 @@ function NativeSso({ onError }: { onError: (m: string | null) => void }) {
   )
 }
 
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.walnut },
+  scroll: { flexGrow: 1, paddingHorizontal: space.lg },
+  top: { width: '100%', maxWidth: 520, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', height: 56, marginBottom: 12 },
+  card: { width: '100%', maxWidth: 520, alignSelf: 'center', backgroundColor: colors.card, borderRadius: radius.xs, marginTop: 12 },
+  margin: { position: 'absolute', top: 0, bottom: 0, left: 30, width: 1.5, backgroundColor: 'rgba(210,56,43,0.45)' },
+  cardBody: { paddingVertical: 32, paddingRight: 28, paddingLeft: 52 },
+  tabs: { flexDirection: 'row', gap: 6 },
+  tab: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.md, borderWidth: 1, borderColor: 'transparent' },
+  tabActive: { borderColor: colors.lineStrong, backgroundColor: colors.mount },
+  setupBox: { gap: 8, padding: 14, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.mount },
+})
