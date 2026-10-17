@@ -320,3 +320,49 @@ function Toggle({ icon, label, on, onPress, hideIcon }: { icon: IconName; label:
   )
 }
 
+function Seg({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
+  return (
+    <View style={{ gap: 4 }}>
+      <AppText variant="bodySm" tone="soft">
+        {label}
+      </AppText>
+      <View style={styles.seg}>
+        {options.map(([v, text]) => (
+          <PressableScale key={v} haptic="none" scaleTo={1} onPress={() => onChange(v)} style={[styles.segItem, value === v && styles.segOn]}>
+            <AppText variant="bodySm" style={{ color: value === v ? '#fff' : colors.ink }}>
+              {text}
+            </AppText>
+          </PressableScale>
+        ))}
+      </View>
+    </View>
+  )
+}
+
+function NumField({ label, value, min, onCommit }: { label: string; value: number; min?: number; onCommit: (v: number) => void }) {
+  const [text, setText] = useState<string | null>(null)
+  const commit = () => {
+    if (text === null) return
+    const n = Number(text)
+    if (Number.isFinite(n)) onCommit(Math.round(Math.max(min ?? -1e5, n)))
+    setText(null)
+  }
+  return (
+    <View style={styles.num}>
+      <AppText variant="meta" tone="muted">
+        {label}
+      </AppText>
+      <TextInput
+        value={text ?? String(Math.round(value))}
+        onChangeText={setText}
+        onBlur={commit}
+        onSubmitEditing={commit}
+        keyboardType="numbers-and-punctuation"
+        selectTextOnFocus
+        style={styles.numInput}
+        accessibilityLabel={label}
+      />
+    </View>
+  )
+}
+
