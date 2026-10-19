@@ -79,3 +79,190 @@ function drawText(ctx: CanvasRenderingContext2D, item: Item, x: number, y: numbe
   lines.forEach((l, i) => ctx.fillText(l, ax, y + i * size * lh))
 }
 
+async function drawItem(ctx: CanvasRenderingContext2D, item: Item) {
+  const cx = item.x + item.w / 2
+  const cy = item.y + item.h / 2
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.rotate((item.rotation * Math.PI) / 180)
+  ctx.scale(item.flipX ? -1 : 1, item.flipY ? -1 : 1)
+  ctx.globalAlpha = item.opacity ?? 1
+  const x = -item.w / 2
+  const y = -item.h / 2
+  const lift = item.shadow ?? (item.kind === 'image' ? 'lifted' : item.kind === 'note' || item.kind === 'swatch' ? 'soft' : 'none')
+  const setShadow = () => {
+    if (lift === 'none') return
+    ctx.shadowColor = 'rgba(20,14,8,0.38)'
+    ctx.shadowBlur = lift === 'lifted' ? 14 : 5
+    ctx.shadowOffsetY = lift === 'lifted' ? 5 : 2
+  }
+  const clearShadow = () => {
+    ctx.shadowColor = 'transparent'
+    ctx.shadowBlur = 0
+    ctx.shadowOffsetY = 0
+  }
+  const stroke = () => {
+    if (!item.borderWidth) return
+    ctx.lineWidth = item.borderWidth
+    ctx.strokeStyle = item.borderColor ?? colors.ink
+    ctx.stroke()
+  }
+
+  if (item.kind === 'image') {
+    const mount = item.mount !== false
+    const pad = mount ? 8 : 0
+    setShadow()
+    ctx.fillStyle = mount ? '#FFFFFF' : 'rgba(0,0,0,0.04)'
+    roundRect(ctx, x, y, item.w, item.h, item.radius ?? 0)
+    ctx.fill()
+    clearShadow()
+    const src = item.src?.startsWith('lib:') ? resolveSrc(item) : item.src ? await resolveUri(item.src) : null
+    if (src) {
+      try {
+        const img = await loadImage(src)
+        const ix = x + pad
+        const iy = y + pad
+        const iw = item.w - pad * 2
+        const ih = item.h - pad - (mount ? (item.caption ? 34 : 19) : 0)
+        ctx.save()
+        roundRect(ctx, ix, iy, iw, ih, Math.max(0, (item.radius ?? 0) - pad))
+        ctx.clip()
+        const f = cssFilter(item.filters)
+        if (f) ctx.filter = f
+        const r = img.naturalWidth / img.naturalHeight
+        const contain = item.fit === 'contain'
+        let dw = iw
+        let dh = ih
+        if (contain ? iw / ih > r : iw / ih < r) dw = dh * r
+        else dh = dw / r
+        ctx.drawImage(img, ix + (iw - dw) / 2, iy + (ih - dh) / 2, dw, dh)
+        ctx.restore()
+      } catch {
+        /* leave the mount empty */
+      }
+    }
+    if (mount && item.caption) {
+      ctx.font = '12px Satoshi-Medium, sans-serif'
+      ctx.fillStyle = colors.blue
+      ctx.textBaseline = 'alphabetic'
+      ctx.textAlign = 'left'
+      ctx.fillText(item.caption, x + 10, y + item.h - 12)
+    }
+    roundRect(ctx, x, y, item.w, item.h, item.radius ?? 0)
+    stroke()
+  } else if (item.kind === 'note') {
+    setShadow()
+    ctx.fillStyle = item.fill ?? NOTE_HEX[item.color ?? 'butter']
+    roundRect(ctx, x, y, item.w, item.h, item.radius ?? 0)
+    ctx.fill()
+    clearShadow()
+    const size = item.fontSize ?? 16
+    const lh = item.lineHeight ?? 1.5
+    if (item.color === 'paper' && !item.fill) {
+      ctx.strokeStyle = 'rgba(185,211,232,0.55)'
+      ctx.lineWidth = 1
+      for (let ly = y + 36; ly < y + item.h; ly += size * lh) {
+        ctx.beginPath()
+        ctx.moveTo(x, ly)
+        ctx.lineTo(x + item.w, ly)
+        ctx.stroke()
+      }
+    }
+    ctx.save()
+    roundRect(ctx, x, y, item.w, item.h, item.radius ?? 0)
+    ctx.clip()
+    drawText(ctx, item, x + 16, y + 22, item.w - 32, item.bold ? 'Satoshi-Bold, sans-serif' : 'Satoshi-Regular, sans-serif', size, item.textColor ?? colors.blue, lh)
+    ctx.restore()
+    roundRect(ctx, x, y, item.w, item.h, item.radius ?? 0)
+    stroke()
+  } else if (item.kind === 'text') {
+    if (item.fill) {
+      ctx.fillStyle = item.fill
+      roundRect(ctx, x, y, item.w, item.h, item.radius ?? 0)
+      ctx.fill()
+    }
+    const size = item.fontSize ?? 34
+    const pad = item.fill ? 10 : 0
+    drawText(ctx, item, x + pad, y + pad, item.w - pad * 2, item.italic ? 'Satoshi-Italic, sans-serif' : item.bold === false ? 'Satoshi-Medium, sans-serif' : 'Satoshi-Black, sans-serif', size, item.textColor ?? colors.walnut, item.lineHeight ?? 1.1)
+  } else if (item.kind === 'swatch') {
+    setShadow()
+    ctx.fillStyle = '#FFFFFF'
+    roundRect(ctx, x, y, item.w, item.h, item.radius ?? 0)
+    ctx.fill()
+    clearShadow()
+    const cs = item.colors ?? []
+    const sw = (item.w - 16) / Math.max(cs.length, 1)
+    cs.forEach((hex, i) => {
+      ctx.fillStyle = hex
+      ctx.fillRect(x + 8 + i * sw, y + 8, sw, item.h - 16)
+    })
+    roundRect(ctx, x, y, item.w, item.h, item.radius ?? 0)
+    stroke()
+  } else if (item.kind === 'link') {
+    setShadow()
+    ctx.fillStyle = colors.card
+    roundRect(ctx, x, y, item.w, item.h, item.radius ?? 4)
+    ctx.fill()
+    clearShadow()
+    ctx.textBaseline = 'alphabetic'
+    ctx.textAlign = 'left'
+    ctx.font = '12px Satoshi-Medium, sans-serif'
+    ctx.fillStyle = colors.muted
+    ctx.fillText('Link', x + 14, y + 26)
+    ctx.font = '17px Satoshi-Bold, sans-serif'
+    ctx.fillStyle = colors.blue
+    ctx.fillText((item.text || item.url || '').slice(0, Math.floor(item.w / 9)), x + 14, y + 50)
+    ctx.font = '13px Satoshi-Regular, sans-serif'
+    ctx.fillStyle = colors.muted
+    ctx.fillText((item.caption || item.url || '').slice(0, Math.floor(item.w / 7)), x + 14, y + 72)
+    roundRect(ctx, x, y, item.w, item.h, item.radius ?? 4)
+    stroke()
+  } else if (item.kind === 'frame') {
+    ctx.fillStyle = item.fill ?? 'rgba(243,233,218,0.28)'
+    roundRect(ctx, x, y, item.w, item.h, item.radius ?? 6)
+    ctx.fill()
+    ctx.lineWidth = item.borderWidth ?? 2
+    ctx.strokeStyle = item.borderColor ?? '#F3E9DA'
+    if (item.dash) ctx.setLineDash([8, 6])
+    ctx.stroke()
+    ctx.setLineDash([])
+    ctx.font = '15px Satoshi-Bold, sans-serif'
+    ctx.fillStyle = item.textColor ?? colors.walnut
+    ctx.textBaseline = 'top'
+    ctx.textAlign = 'left'
+    ctx.fillText(item.text || 'Section', x + 10, y + 10)
+  } else if (item.kind === 'shape') {
+    setShadow()
+    ctx.fillStyle = item.fill ?? '#8A6540'
+    if (item.shapeKind === 'ellipse') {
+      ctx.beginPath()
+      ctx.ellipse(0, 0, item.w / 2, item.h / 2, 0, 0, Math.PI * 2)
+    } else roundRect(ctx, x, y, item.w, item.h, item.radius ?? 0)
+    ctx.fill()
+    clearShadow()
+    stroke()
+  }
+
+  const pin = item.pin ?? (item.kind === 'image' || item.kind === 'note' || item.kind === 'swatch' || item.kind === 'link')
+  if (pin) {
+    ctx.globalAlpha = 1
+    ctx.shadowColor = 'rgba(20,14,8,0.45)'
+    ctx.shadowBlur = 4
+    ctx.shadowOffsetX = 2
+    ctx.shadowOffsetY = 4
+    ctx.fillStyle = colors.pin
+    ctx.beginPath()
+    ctx.arc(0, y, 9, 0, Math.PI * 2)
+    ctx.fill()
+    clearShadow()
+    ctx.strokeStyle = colors.pinDeep
+    ctx.lineWidth = 1
+    ctx.stroke()
+    ctx.fillStyle = 'rgba(255,255,255,0.55)'
+    ctx.beginPath()
+    ctx.arc(-3, y - 3, 2.6, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
