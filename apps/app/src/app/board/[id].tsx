@@ -417,3 +417,137 @@ export default function BoardScreen() {
     })
   }
 
+  /* ------------------------------------------------------------ context menus */
+
+  const replacePicture = async (item: Item) => {
+    const { images, error } = await pickImages()
+    if (error) return toast({ message: error, tone: 'error' })
+    const img = images[0]
+    if (!img) return
+    patch([item.id], { src: img.uri, h: Math.round(item.w * (img.height / Math.max(img.width, 1))) })
+  }
+
+  const fitToPicture = async (item: Item) => {
+    if (!isWeb || !item.src || item.src.startsWith('lib:')) return
+    const src = item.src
+    const dims = await new Promise<{ w: number; h: number } | null>((resolve) => {
+      const probe = new window.Image()
+      probe.onload = () => resolve({ w: probe.naturalWidth, h: probe.naturalHeight })
+      probe.onerror = () => resolve(null)
+      probe.src = src
+    })
+    if (dims) patch([item.id], { h: Math.round(item.w * (dims.h / dims.w)) - 0 })
+  }
+
+  const itemEntries = (ids: string[]): MenuEntry[] => {
+    const src = items.filter((i) => ids.includes(i.id))
+    const first = src[0]
+    if (!first) return []
+    const isLocked = src.every((i) => i.locked)
+    const multiple = src.length > 1
+    const e: MenuEntry[] = []
+    if (!multiple && ['note', 'text', 'frame', 'link'].includes(first.kind)) e.push({ type: 'item', label: first.kind === 'frame' ? 'Rename section' : first.kind === 'link' ? 'Edit title' : 'Edit text', icon: 'pencil', keys: 'Enter', onPress: () => startEdit(first) })
+    if (!multiple && first.kind === 'link') e.push({ type: 'item', label: 'Open link', icon: 'arrowRight', onPress: () => openLink(first.url ?? '') })
+    e.push({ type: 'item', label: 'Format…', icon: 'settings', keys: 'F', onPress: () => { setInspector(true); tutorial.mark('format') } })
+    e.push({ type: 'sep' })
+    e.push({ type: 'item', label: 'Cut', icon: 'cut', keys: `${MOD}+X`, onPress: cut })
+    e.push({ type: 'item', label: 'Copy', icon: 'copy', keys: `${MOD}+C`, onPress: () => copy(ids) })
+    e.push({ type: 'item', label: 'Duplicate', icon: 'copy', keys: `${MOD}+D`, onPress: () => duplicate(ids) })
+    e.push({ type: 'sep' })
+    e.push({ type: 'item', label: 'Bring to front', icon: 'front', keys: 'Shift+]', onPress: () => arrange('front') })
+    e.push({ type: 'item', label: 'Bring forward', icon: 'forward', keys: ']', onPress: () => arrange('forward') })
+    e.push({ type: 'item', label: 'Send backward', icon: 'backward', keys: '[', onPress: () => arrange('backward') })
+    e.push({ type: 'item', label: 'Send to back', icon: 'back', keys: 'Shift+[', onPress: () => arrange('back') })
+    e.push({ type: 'sep' })
+    e.push({ type: 'item', label: 'Rotate 90°', icon: 'rotate', keys: 'R', onPress: rotate90 })
+    e.push({ type: 'item', label: 'Reset rotation', icon: 'rotate', onPress: () => patch(ids, { rotation: 0 }) })
+    e.push({ type: 'item', label: 'Flip horizontally', icon: 'flipH', onPress: () => patchMany(Object.fromEntries(src.map((i) => [i.id, { flipX: !i.flipX }]))) })
+    e.push({ type: 'item', label: 'Flip vertically', icon: 'flipV', onPress: () => patchMany(Object.fromEntries(src.map((i) => [i.id, { flipY: !i.flipY }]))) })
+    if (multiple && src.filter((i) => i.kind !== 'connector').length >= 2) e.push({ type: 'item', label: 'Group', icon: 'layers', keys: `${MOD}+G`, onPress: groupSelected })
+    if (src.some((i) => i.group)) e.push({ type: 'item', label: 'Ungroup', icon: 'layers', keys: `${MOD}+Shift+G`, onPress: () => void ungroupSelected() })
+    if (src.filter((i) => i.kind !== 'connector').length === 2) e.push({ type: 'item', label: 'Connect the two', icon: 'connect', onPress: connectSelected })
+    if (!multiple && first.kind !== 'connector' && first.kind !== 'frame') e.push({ type: 'item', label: 'Connect to…', icon: 'connect', keys: 'L', onPress: () => { setTool('connect'); toast({ message: 'Drag from this item to another to connect them.' }) } })
+    if (src.length) e.push({ type: 'item', label: 'Add a section around', icon: 'frame', keys: 'Shift+F', onPress: () => addFrame() })
+    e.push({ type: 'item', label: isLocked ? 'Unlock' : 'Lock in place', icon: isLocked ? 'unlock' : 'lock', keys: `${MOD}+L`, onPress: () => toggleLock(ids) })
+    if (!multiple && first.kind === 'image') {
+      e.push({ type: 'sep' })
+      e.push({ type: 'item', label: 'Replace picture…', icon: 'image', onPress: () => void replacePicture(first) })
+      if (isWeb) e.push({ type: 'item', label: 'Pull its colours into a strip', icon: 'palette', onPress: () => void pullColours(first) })
+      if (isWeb) e.push({ type: 'item', label: 'Match frame to picture', icon: 'fit', onPress: () => void fitToPicture(first) })
+      if (isWeb) e.push({ type: 'item', label: 'Save picture', icon: 'download', onPress: () => void downloadItemImage(first).catch((x: Error) => toast({ message: x.message, tone: 'error' })) })
+      e.push({ type: 'item', label: 'Reset look', icon: 'undo', onPress: () => patch(ids, { filters: undefined }) })
+    }
+    if (multiple) {
+      e.push({ type: 'sep' })
+      e.push({ type: 'title', label: 'Arrange selection' })
+      e.push({ type: 'item', label: 'Align left', icon: 'alignLeft', onPress: () => inspectorActions.align('left') })
+      e.push({ type: 'item', label: 'Align centres', icon: 'alignCenter', onPress: () => inspectorActions.align('center') })
+      e.push({ type: 'item', label: 'Align top', icon: 'alignTop', onPress: () => inspectorActions.align('top') })
+      e.push({ type: 'item', label: 'Space evenly across', icon: 'distributeH', disabled: src.length < 3, onPress: () => inspectorActions.distribute('h') })
+      e.push({ type: 'item', label: 'Tidy into a grid', icon: 'grid', keys: `${MOD}+Alt+G`, onPress: inspectorActions.grid })
+    }
+    e.push({ type: 'sep' })
+    e.push({ type: 'item', label: multiple ? `Delete ${src.length} items` : 'Delete', icon: 'trash', danger: true, keys: 'Del', onPress: () => remove(ids) })
+    return e
+  }
+
+  const canvasEntries = (world: Pt): MenuEntry[] => [
+    { type: 'item', label: 'Paste', icon: 'paste', keys: `${MOD}+V`, disabled: !heldItems().length, onPress: () => pasteItems(heldItems(), world) },
+    { type: 'sep' },
+    { type: 'item', label: 'Add note here', icon: 'note', keys: 'N', onPress: () => addNote(world) },
+    { type: 'item', label: 'Add heading here', icon: 'text', keys: 'T', onPress: () => addText(world) },
+    { type: 'item', label: 'Add shape here', icon: 'shapes', keys: 'S', onPress: () => addShape(world) },
+    { type: 'item', label: 'Add colour strip here', icon: 'palette', keys: 'C', onPress: () => addSwatch(world) },
+    { type: 'item', label: 'Add pictures here…', icon: 'image', keys: 'I', onPress: () => void addPictures(world) },
+    { type: 'item', label: 'Find pictures online…', icon: 'search', keys: 'Shift+I', onPress: () => setSearchOpen(true) },
+    { type: 'item', label: 'Add a section here', icon: 'frame', keys: 'Shift+F', onPress: () => addFrame(world) },
+    { type: 'item', label: 'Add a link…', icon: 'arrowRight', onPress: () => { const u = isWeb ? window.prompt('Paste a link') : null; if (u) add([makeLink(world, u.trim())]) } },
+    { type: 'item', label: 'Layers', icon: 'layers', keys: 'Y', checked: layers, onPress: () => setLayers((l) => !l) },
+    { type: 'sep' },
+    { type: 'item', label: 'Select all', icon: 'pointer', keys: `${MOD}+A`, onPress: selectAll },
+    { type: 'item', label: 'Zoom to fit', icon: 'fit', keys: 'Shift+1', onPress: () => api.current?.fit() },
+    { type: 'item', label: 'Minimap', icon: 'map', keys: 'M', checked: minimap, onPress: toggleMinimap },
+    { type: 'item', label: 'Snapping', icon: 'grid', keys: 'Shift+S', checked: snap, onPress: () => setSnap((s) => !s) },
+    { type: 'item', label: 'Present', icon: 'play', keys: 'P', onPress: present },
+  ]
+
+  const openMenu = (req: MenuRequest) => {
+    if (req.itemId) tutorial.mark('menu')
+    const ids = req.itemId ? (selectedIds.includes(req.itemId) ? selectedIds : [req.itemId]) : []
+    const one = ids.length === 1 ? items.find((i) => i.id === ids[0]) : null
+    setMenu({ at: req.screen, entries: req.itemId ? itemEntries(ids) : canvasEntries(req.world), title: req.itemId ? (one ? describeItem(one) : `${ids.length} items`) : undefined })
+  }
+
+  const boardMenu = (at = { x: 56, y: 54 + insets.top }) => {
+    if (!board) return
+    const e: MenuEntry[] = [{ type: 'title', label: 'Boards' }]
+    store.boards.forEach((b) => e.push({ type: 'item', label: b.name, checked: b.id === board.id, onPress: () => b.id !== board.id && router.replace(`/board/${b.id}`) }))
+    e.push({ type: 'sep' })
+    e.push({ type: 'item', label: 'New board', icon: 'plus', onPress: () => router.replace(`/board/${store.createBoard().id}`) })
+    e.push({ type: 'item', label: 'Rename…', icon: 'pencil', onPress: () => { setRenameValue(board.name); setRenaming(true) } })
+    e.push({ type: 'item', label: 'Duplicate', icon: 'copy', onPress: () => { const c = store.duplicateBoard(board.id); if (c) router.replace(`/board/${c.id}`) } })
+    e.push({ type: 'item', label: 'All boards', icon: 'grid', onPress: () => router.replace('/boards') })
+    e.push({ type: 'sep' })
+    e.push({ type: 'item', label: 'Earlier versions…', icon: 'undo', onPress: () => setVersionsOpen(true) })
+    e.push({ type: 'item', label: 'Import a backup…', icon: 'upload', onPress: importBackup })
+    e.push({ type: 'item', label: 'Export backup (.json)', icon: 'download', onPress: () => void doBackup() })
+    e.push({ type: 'sep' })
+    e.push({ type: 'item', label: store.guest ? 'Sign in to save to an account' : 'Save now', icon: 'sync', onPress: () => (store.guest ? router.push('/sign-in') : store.retrySync()) })
+    e.push({ type: 'item', label: 'Delete board', icon: 'trash', danger: true, onPress: () => { store.deleteBoard(board.id); router.replace('/boards') } })
+    setMenu({ at, entries: e, title: board.name })
+  }
+
+  const exportMenu = () => setExportOpen(true)
+
+  const helpMenu = () => {
+    const e: MenuEntry[] = [
+      ...(isWeb && !compact ? ([{ type: 'item', label: 'Keyboard and mouse', icon: 'keyboard', keys: '?', onPress: () => { setShortcutsOpen(true); tutorial.mark('shortcuts') } }] as MenuEntry[]) : []),
+      { type: 'item', label: tutorial.tour === 'on' ? 'Restart the tour' : 'Take the tour', icon: 'book', onPress: tutorial.startTour },
+      { type: 'item', label: 'Show the welcome again', icon: 'help', onPress: tutorial.replayOnboarding },
+      { type: 'sep' },
+      { type: 'item', label: 'High contrast', icon: 'contrast', checked: a11y.highContrast, onPress: () => a11y.setHighContrast(!a11y.highContrast) },
+      { type: 'item', label: 'Ideas: AI provider…', icon: 'key', onPress: () => setProviderOpen(true) },
+    ]
+    setMenu({ at: { x: Math.max(8, width - 270), y: 56 + insets.top }, entries: e })
+  }
+
