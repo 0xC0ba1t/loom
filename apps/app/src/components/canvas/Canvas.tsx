@@ -829,3 +829,54 @@ export function Canvas(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drafts])
 
+  /* keep the cursor right when tool or space changes */
+  useEffect(() => {
+    if (!mode.current) setCursor(tool === 'hand' || panHeld ? 'grab' : tool === 'connect' ? 'crosshair' : 'default')
+  }, [tool, panHeld])
+
+  /* ------------------------------------------------------------ native gestures */
+
+  const pinchStart = useRef({ zoom: 1, tx: 0, ty: 0, fx: 0, fy: 0 })
+  const touchPtr = (e: { x: number; y: number }): Ptr => ({ x: e.x, y: e.y, button: 0, shift: false, ctrl: false, alt: false, touch: true })
+
+  const pan = Gesture.Pan()
+    .runOnJS(true)
+    .maxPointers(1)
+    .minDistance(0)
+    .onStart((e) => down(touchPtr(e)))
+    .onUpdate((e) => move(touchPtr(e)))
+    .onEnd((e) => up(touchPtr(e)))
+    .onFinalize((e, success) => {
+      if (!success && mode.current) up(touchPtr(e))
+    })
+
+  const pinch = Gesture.Pinch()
+    .runOnJS(true)
+    .onStart((e) => {
+      mode.current = null
+      setDrafts({})
+      pinchStart.current = { zoom: cam.current.zoom, tx: cam.current.tx, ty: cam.current.ty, fx: e.focalX, fy: e.focalY }
+    })
+    .onUpdate((e) => {
+      const s = pinchStart.current
+      const zz = clamp(s.zoom * e.scale, MIN_ZOOM, MAX_ZOOM)
+      const k = zz / s.zoom
+      setCam({ zoom: zz, tx: e.focalX - (s.fx - s.tx) * k, ty: e.focalY - (s.fy - s.ty) * k })
+      report('zoom')
+    })
+    .onEnd(commitCamera)
+
+  const longPress = Gesture.LongPress()
+    .runOnJS(true)
+    .minDuration(520)
+    .maxDistance(10)
+    .onStart((e) => {
+      mode.current = null
+      const world = toWorld(e.x, e.y)
+      const target = topHit(world)
+      if (target && !selRef.current.includes(target.id)) cbs.current.onSelect([target.id])
+      cbs.current.onContextMenu?.({ screen: { x: e.absoluteX, y: e.absoluteY }, world, itemId: target?.id ?? null })
+    })
+
+  const gesture = Gesture.Simultaneous(pinch, pan, longPress)
+
