@@ -183,3 +183,18 @@ function Popover({ at, entries, onClose }: { at: { x: number; y: number } | null
   )
 }
 
+const styles = StyleSheet.create({
+  menu: { position: 'absolute', width: WIDTH, paddingVertical: 6, backgroundColor: colors.walnut, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.walnutLine, zIndex: 500 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingRight: 12, marginHorizontal: 4, borderRadius: radius.md },
+  iconCol: { width: 28, alignItems: 'center' },
+  psep: { height: 1, backgroundColor: colors.walnutLine, marginVertical: 5 },
+  ptitle: { paddingHorizontal: 12, paddingVertical: 4 },
+  scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(20,14,8,0.55)' },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.walnut, borderTopLeftRadius: 16, borderTopRightRadius: 16, borderTopWidth: 1, borderColor: colors.walnutLine, paddingTop: 8 },
+  grabber: { width: 40, height: 4, borderRadius: 2, backgroundColor: 'rgba(243,233,218,0.3)', alignSelf: 'center', marginBottom: 6 },
+  sheetTitle: { paddingHorizontal: 20, paddingVertical: 8 },
+  sheetSection: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 },
+  sheetRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 54, paddingHorizontal: 20 },
+  sheetIcon: { width: 28, alignItems: 'center' },
+  sep: { height: 1, backgroundColor: colors.walnutLine, marginVertical: 6, marginHorizontal: 20 },
+})
