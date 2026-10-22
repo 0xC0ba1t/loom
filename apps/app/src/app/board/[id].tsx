@@ -551,3 +551,33 @@ export default function BoardScreen() {
     setMenu({ at: { x: Math.max(8, width - 270), y: 56 + insets.top }, entries: e })
   }
 
+  /** Phones: the actions that do not fit in the top bar. */
+  const moreMenu = () => {
+    const e: MenuEntry[] = [
+      { type: 'item', label: 'Present', icon: 'play', onPress: present },
+      { type: 'item', label: 'Layers', icon: 'layers', onPress: () => setLayers(true) },
+      { type: 'item', label: 'Find pictures online', icon: 'search', onPress: () => setSearchOpen(true) },
+      { type: 'item', label: 'Export and share', icon: 'download', onPress: () => setExportOpen(true) },
+      { type: 'item', label: 'Earlier versions', icon: 'undo', onPress: () => setVersionsOpen(true) },
+      { type: 'item', label: store.guest ? 'Sign in to save to an account' : 'Save now', icon: 'sync', onPress: () => (store.guest ? router.push('/sign-in') : (store.sync === 'error' && toast({ message: store.syncError ?? 'Not saved yet.', tone: 'error' }), store.retrySync())) },
+      { type: 'sep' },
+      { type: 'item', label: tutorial.tour === 'on' ? 'Restart the tour' : 'Take the tour', icon: 'book', onPress: tutorial.startTour },
+      { type: 'item', label: 'High contrast', icon: 'contrast', checked: a11y.highContrast, onPress: () => a11y.setHighContrast(!a11y.highContrast) },
+      { type: 'item', label: 'Ideas: AI provider', icon: 'key', onPress: () => setProviderOpen(true) },
+    ]
+    setMenu({ at: { x: 0, y: 0 }, entries: e, title: 'More' })
+  }
+
+  /* ------------------------------------------------------------ commit from the canvas */
+
+  const onCommit = (info: CommitInfo) => {
+    if (!board) return
+    if (info.copy && info.kind === 'move') {
+      // Alt-drag: leave the originals, drop copies where the drag ended.
+      const src = items.filter((i) => info.patches[i.id])
+      add(src.map((i) => ({ ...JSON.parse(JSON.stringify(i)), id: newId(), ...info.patches[i.id] })))
+      return
+    }
+    store.patchItems(board.id, info.patches)
+  }
+
