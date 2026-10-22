@@ -26,3 +26,37 @@ function filterCss(f?: ImageFilters) {
   return p.length ? `filter:${p.join(' ')};` : ''
 }
 
+async function toDataUri(url: string): Promise<string> {
+  if (url.startsWith('data:')) return url
+  try {
+    const blob = await (await fetch(url)).blob()
+    return await new Promise<string>((resolve, reject) => {
+      const r = new FileReader()
+      r.onload = () => resolve(String(r.result))
+      r.onerror = () => reject(r.error)
+      r.readAsDataURL(blob)
+    })
+  } catch {
+    return url
+  }
+}
+
+async function fontFace(name: string, file: string, weight: number): Promise<string> {
+  try {
+    const data = await toDataUri(`/fonts/${file}`)
+    return data.startsWith('data:') ? `@font-face{font-family:'${name}';src:url(${data}) format('woff2');font-weight:${weight};font-display:swap}` : ''
+  } catch {
+    return ''
+  }
+}
+
+async function imageUri(item: Item): Promise<string | null> {
+  if (!item.src) return null
+  if (item.src.startsWith('lib:')) {
+    const s = imageSource(item)
+    const uri = typeof s === 'number' ? RNImage.resolveAssetSource(s)?.uri : (s as { uri: string } | null)?.uri
+    return uri ? toDataUri(uri) : null
+  }
+  return toDataUri(item.src)
+}
+
