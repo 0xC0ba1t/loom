@@ -880,3 +880,169 @@ export function Canvas(props: Props) {
 
   const gesture = Gesture.Simultaneous(pinch, pan, longPress)
 
+  /* ------------------------------------------------------------ render */
+
+  const worldStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: zoom.value }],
+  }))
+
+  const z = view.zoom
+  const screenOf = (p: Pt) => ({ x: (p.x + ORIGIN) * view.zoom + view.tx, y: (p.y + ORIGIN) * view.zoom + view.ty })
+
+  // Items that appear after the board first showed (added, pasted, undone back) drop in like a pin.
+  if (seen.current.id !== board.id) seen.current = { id: board.id, ids: new Set(board.items.map((i) => i.id)) }
+  const fresh = new Set(board.items.filter((i) => !seen.current.ids.has(i.id)).map((i) => i.id))
+  const items = board.items.filter((i) => !i.hidden)
+  const liveItems = board.items.map((i) => (drafts[i.id] ? { ...i, ...drafts[i.id] } : i))
+  const selSet = new Set(selectedIds)
+  const frame = selectionFrame(selectedIds)
+  const editable = selectedIds.every((id) => !live(id)?.locked)
+  const dragging = Object.keys(drafts).length > 0
+
+  const frameScreen = frame
+    ? (() => {
+        const c = screenOf({ x: frame.box.x + frame.box.w / 2, y: frame.box.y + frame.box.h / 2 })
+        return { c, w: frame.box.w * z, h: frame.box.h * z, rot: frame.rotation }
+      })()
+    : null
+
+  const barAnchor = (() => {
+    if (!frame) return null
+    const b = unionBounds(selectedIds.map(live).filter((i): i is Item => !!i)) as Rect
+    const top = screenOf({ x: b.x + b.w / 2, y: b.y })
+    const bottom = screenOf({ x: b.x + b.w / 2, y: b.y + b.h })
+    let below = top.y < 70
+    let y = below ? bottom.y + 18 : top.y - 14
+    // The selection fills the view: float the bar just inside the top edge instead.
+    if (below && y > size.h - 60) y = 22
+    if (!below && y < 56) {
+      below = true
+      y = 22
+    }
+    return { x: clamp(top.x, 150, Math.max(150, size.w - 150)), y, below }
+  })()
+
+  const hovered = hoverId && !dragging && !mode.current && !selSet.has(hoverId) ? live(hoverId) : undefined
+
+  const content = (
+    <View
+      ref={surface}
+      style={[styles.surface, Platform.OS === 'web' ? ({ cursor, touchAction: 'none', userSelect: 'none', outlineStyle: 'none' } as object) : null]}
+       
+      {...(Platform.OS === 'web' ? ({ tabIndex: 0 } as any) : {})}
+      accessibilityLabel={`Board canvas, ${items.length} items`}
+    >
+      <Animated.View style={[{ width: WORLD, height: WORLD, transformOrigin: 'left top' }, worldStyle]} pointerEvents="none">
+        {items
+          .filter((i) => i.kind === 'connector')
+          .map((c) => (
+            <Connector key={c.id} conn={c} items={liveItems} origin={ORIGIN} selected={selSet.has(c.id)} />
+          ))}
+        {items
+          .filter((i) => i.kind !== 'connector')
+          .map((item) => (
+            <WorldItem key={item.id} item={drafts[item.id] ? { ...item, ...drafts[item.id] } : item} fresh={fresh.has(item.id)} />
+          ))}
+      </Animated.View>
+    </View>
+  )
+
+  return (
+    <View style={[styles.root, corkGrain]} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      {Platform.OS === 'web' ? content : <GestureDetector gesture={gesture}>{content}</GestureDetector>}
+
+      {/* ---- overlays (screen space) ---- */}
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        {/* hover outline */}
+        {hovered ? <Outline item={hovered} screenOf={screenOf} zoom={z} color="rgba(210,56,43,0.55)" width={1.5} /> : null}
+
+        {/* selection outlines */}
+        {selectedIds.map((id) => {
+          const it = live(id)
+          return it && it.kind !== 'connector' ? <Outline key={id} item={it} screenOf={screenOf} zoom={z} color={highContrast ? '#000' : colors.pin} width={highContrast ? 4 : 2} dashed={!!it.locked} /> : null
+        })}
+
+        {/* group frame + handles */}
+        {frameScreen && frame && editable ? (
+          <View style={{ position: 'absolute', left: frameScreen.c.x - frameScreen.w / 2, top: frameScreen.c.y - frameScreen.h / 2, width: frameScreen.w, height: frameScreen.h, transform: [{ rotate: `${frameScreen.rot}deg` }] }}>
+            {!frame.single ? <View style={[StyleSheet.absoluteFill, styles.groupFrame]} /> : null}
+            <View style={[styles.stem, { left: frameScreen.w / 2 - 0.75 }]} />
+            <View style={[styles.rotateKnob, { left: frameScreen.w / 2 - 7 }]} />
+            {HANDLE_IDS.map((id) => {
+              const [vx, vy] = HANDLE_VEC[id]
+              const edge = vx === 0 || vy === 0
+              const small = frameScreen.w < 46 || frameScreen.h < 46
+              if (small && edge) return null
+              return <View key={id} style={[styles.handle, { left: frameScreen.w * (0.5 + vx / 2) - 5.5, top: frameScreen.h * (0.5 + vy / 2) - 5.5 }, edge && styles.handleEdge]} />
+            })}
+          </View>
+        ) : null}
+
+        {/* connect tool preview */}
+        {connecting ? (() => {
+          const a = screenOf(connecting.from)
+          const b = screenOf(connecting.to)
+          const len = Math.hypot(b.x - a.x, b.y - a.y)
+          const ang = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
+          const over = connecting.over ? live(connecting.over) : null
+          return (
+            <>
+              <View style={{ position: 'absolute', left: a.x, top: a.y - 1.5, width: len, height: 3, backgroundColor: colors.pin, transformOrigin: 'left center', transform: [{ rotate: `${ang}deg` }] }} />
+              {over ? <Outline item={over} screenOf={screenOf} zoom={z} color={colors.pin} width={3} /> : null}
+            </>
+          )
+        })() : null}
+
+        {/* snap guides */}
+        {guides.map((g, i) => {
+          const a = screenOf(g.axis === 'x' ? { x: g.at, y: g.from } : { x: g.from, y: g.at })
+          const b = screenOf(g.axis === 'x' ? { x: g.at, y: g.to } : { x: g.to, y: g.at })
+          return <View key={i} style={g.axis === 'x' ? { position: 'absolute', left: a.x - 0.5, top: a.y, width: 1, height: b.y - a.y, backgroundColor: '#E23B8A' } : { position: 'absolute', top: a.y - 0.5, left: a.x, height: 1, width: b.x - a.x, backgroundColor: '#E23B8A' }} />
+        })}
+
+        {/* marquee */}
+        {marquee ? (() => {
+          const a = screenOf({ x: marquee.x, y: marquee.y })
+          return <View style={[styles.marquee, { left: a.x, top: a.y, width: marquee.w * z, height: marquee.h * z }]} />
+        })() : null}
+
+        {busy ? <View style={styles.drop}><View style={styles.dropInner} /></View> : null}
+      </View>
+
+      {/* ---- bars that take pointer events ---- */}
+      {barAnchor && editable && !dragging && props.renderSelectionBar ? (
+        <View pointerEvents="box-none" style={[styles.bar, { left: barAnchor.x, top: barAnchor.y }, barAnchor.below && ({ transform: [{ translateX: '-50%' }] } as never)]}>
+          <Reveal kind="pop" key={selectedIds.join(',')}>{props.renderSelectionBar(barAnchor)}</Reveal>
+        </View>
+      ) : null}
+      {hovered && !dragging && props.renderHoverBar && Platform.OS === 'web' && !barAnchor ? (() => {
+        const b = bounds(hovered)
+        const a = screenOf({ x: b.x + b.w / 2, y: b.y })
+        return (
+          <View pointerEvents="box-none" style={[styles.bar, { left: clamp(a.x, 80, Math.max(80, size.w - 80)), top: Math.max(8, a.y - 6) }]}>
+            <View
+              {...(Platform.OS === 'web'
+                ? ({
+                    onMouseEnter: () => hoverTimer.current && clearTimeout(hoverTimer.current),
+                    onMouseLeave: () => (hoverTimer.current = setTimeout(() => setHoverId(null), 200)),
+                  } as object)
+                : {})}
+            >
+              {props.renderHoverBar(hovered, a)}
+            </View>
+          </View>
+        )
+      })() : null}
+
+      {props.inlineEditId ? (() => {
+        const it = live(props.inlineEditId)
+        return it ? <InlineEditor key={it.id} item={it} view={view} origin={ORIGIN} onDone={(t) => cbs.current.onInlineCommit?.(it.id, t)} /> : null
+      })() : null}
+
+      <AppTextSr count={selectedIds.length} label={selectedIds.length === 1 ? describeItem(live(selectedIds[0]!) ?? ({ kind: 'shape' } as Item)) : ''} />
+
+      {props.children}
+    </View>
+  )
+}
+
