@@ -266,3 +266,49 @@ async function drawItem(ctx: CanvasRenderingContext2D, item: Item) {
   ctx.restore()
 }
 
+function drawConnector(ctx: CanvasRenderingContext2D, c: Item, all: Item[]) {
+  const s = connectorShape(c, all)
+  if (!s) return
+  const w = c.borderWidth ?? 3
+  ctx.save()
+  ctx.globalAlpha = c.opacity ?? 1
+  ctx.strokeStyle = c.borderColor ?? '#2A2118'
+  ctx.fillStyle = ctx.strokeStyle
+  ctx.lineWidth = w
+  ctx.lineCap = 'round'
+  if (c.dash) ctx.setLineDash([w * 2.5, w * 2])
+  ctx.beginPath()
+  ctx.moveTo(s.a.x, s.a.y)
+  if (s.control) ctx.quadraticCurveTo(s.control.x, s.control.y, s.b.x, s.b.y)
+  else ctx.lineTo(s.b.x, s.b.y)
+  ctx.stroke()
+  ctx.setLineDash([])
+  const head = (tip: { x: number; y: number }, from: { x: number; y: number }) => {
+    const a = Math.atan2(tip.y - from.y, tip.x - from.x)
+    const len = 10 + w * 2.2
+    const half = 5 + w * 1.1
+    const bx = tip.x - Math.cos(a) * len
+    const by = tip.y - Math.sin(a) * len
+    ctx.beginPath()
+    ctx.moveTo(tip.x, tip.y)
+    ctx.lineTo(bx - Math.sin(a) * half, by + Math.cos(a) * half)
+    ctx.lineTo(bx + Math.sin(a) * half, by - Math.cos(a) * half)
+    ctx.closePath()
+    ctx.fill()
+  }
+  if (c.arrow === 'end' || c.arrow === 'both') head(s.b, s.control ?? s.a)
+  if (c.arrow === 'both') head(s.a, s.control ?? s.b)
+  if (c.text) {
+    ctx.font = '13px Satoshi-Medium, sans-serif'
+    const tw = ctx.measureText(c.text).width + 16
+    ctx.fillStyle = colors.card
+    roundRect(ctx, s.mid.x - tw / 2, s.mid.y - 12, tw, 24, 4)
+    ctx.fill()
+    ctx.fillStyle = colors.blue
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(c.text, s.mid.x, s.mid.y)
+  }
+  ctx.restore()
+}
+
