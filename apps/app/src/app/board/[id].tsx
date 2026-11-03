@@ -581,3 +581,175 @@ export default function BoardScreen() {
     store.patchItems(board.id, info.patches)
   }
 
+  /* ------------------------------------------------------------ keyboard (web and desktop) */
+
+  const keyHandler = useRef<(e: KeyboardEvent) => void>(() => {})
+  keyHandler.current = (e: KeyboardEvent) => {
+    const st = S.current
+    if (!st?.board) return
+    const t = e.target as HTMLElement | null
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+    const key = e.key
+    const mod = e.ctrlKey || e.metaKey
+    const k = key.toLowerCase()
+    const overlayOpen = !!editing || addOpen || agentOpen || providerOpen || renaming
+    const stop = () => e.preventDefault()
+
+    if (presenting !== null) {
+      if (key === 'Escape') leavePresent()
+      else if (key === 'ArrowRight' || key === 'PageDown' || key === ' ' || key === 'Enter') setPresenting((p) => Math.min((p ?? 0) + 1, ordered.length - 1))
+      else if (key === 'ArrowLeft' || key === 'PageUp' || key === 'Backspace') setPresenting((p) => Math.max((p ?? 0) - 1, 0))
+      else return
+      stop()
+      return
+    }
+
+    if (key === 'Escape') {
+      if (menu) setMenu(null)
+      else if (shortcutsOpen) setShortcutsOpen(false)
+      else if (!overlayOpen) {
+        setSelectedIds([])
+        setTool('select')
+      }
+      return
+    }
+    if ((key === '?' || (key === '/' && e.shiftKey)) && !mod) {
+      stop()
+      setShortcutsOpen((o) => !o)
+      tutorial.mark('shortcuts')
+      return
+    }
+    if (overlayOpen || shortcutsOpen) return
+
+    if (key === ' ' && !mod) {
+      stop()
+      if (!e.repeat) setSpaceHeld(true)
+      return
+    }
+
+    if (mod) {
+      const run = (fn: () => void) => {
+        stop()
+        fn()
+      }
+      if (k === 'z') return run(() => (e.shiftKey ? store.redo(st.board!.id) : store.undo(st.board!.id)))
+      if (k === 'y') return run(() => store.redo(st.board!.id))
+      if (k === 'c') return st.selectedIds.length ? run(() => copy()) : undefined
+      if (k === 'x') return st.selectedIds.length ? run(cut) : undefined
+      if (k === 'v') return // the paste event does the work
+      if (k === 'd') return run(() => duplicate())
+      if (k === 'a') return run(selectAll)
+      if (k === 'e') return run(() => void doExport())
+      if (k === 'l') return run(() => toggleLock())
+      if (k === 'g' && e.altKey) return run(inspectorActions.grid)
+      if (k === 'g' && e.shiftKey) return run(() => void ungroupSelected())
+      if (k === 'g') return run(groupSelected)
+      if (key === '=' || key === '+') return run(() => api.current?.zoomBy(1.25))
+      if (key === '-' || key === '_') return run(() => api.current?.zoomBy(0.8))
+      if (key === '0') return run(() => api.current?.zoomTo(1))
+      return
+    }
+
+    if (e.shiftKey && e.code === 'Digit0') return void (stop(), api.current?.zoomTo(1))
+    if (e.shiftKey && e.code === 'Digit1') return void (stop(), api.current?.fit())
+    if (e.shiftKey && e.code === 'Digit2') return void (stop(), zoomSelection())
+
+    if (key === 'Delete' || key === 'Backspace') {
+      if (st.selectedIds.length) {
+        stop()
+        remove()
+      }
+      return
+    }
+    if (key.startsWith('Arrow') && st.selectedIds.length) {
+      stop()
+      const step = e.shiftKey ? 10 : 1
+      const dx = key === 'ArrowLeft' ? -step : key === 'ArrowRight' ? step : 0
+      const dy = key === 'ArrowUp' ? -step : key === 'ArrowDown' ? step : 0
+      const p: Record<string, Partial<Item>> = {}
+      st.selected.filter((i) => !i.locked).forEach((i) => (p[i.id] = { x: i.x + dx, y: i.y + dy }))
+      patchMany(p, 'nudge')
+      return
+    }
+    if (key === 'Tab') {
+      if (!st.items.some((i) => i.kind !== 'connector')) return
+      stop()
+      const list = st.items.filter((i) => i.kind !== 'connector')
+      const cur = st.selectedIds.length === 1 ? list.findIndex((i) => i.id === st.selectedIds[0]) : -1
+      const next = list[(cur + (e.shiftKey ? -1 : 1) + list.length) % list.length]
+      if (next) {
+        setSelectedIds([next.id])
+        api.current?.focus(bounds(next), { pad: 220, maxZoom: Math.max(view.zoom, 0.6) })
+      }
+      return
+    }
+    if (key === 'Enter') {
+      if (!st.selectedIds.length && st.items[0]) setSelectedIds([st.items[0].id])
+      else if (st.selected.length === 1 && ['note', 'text', 'frame', 'link'].includes(st.selected[0]!.kind)) startEdit(st.selected[0]!)
+      return
+    }
+    if (key === ']' || key === '}') return void (stop(), arrange(e.shiftKey ? 'front' : 'forward'))
+    if (key === '[' || key === '{') return void (stop(), arrange(e.shiftKey ? 'back' : 'backward'))
+
+    // From here on, a single key opens something or starts typing: do not let the letter leak into it.
+    if (!e.altKey && !e.ctrlKey && !e.metaKey && k.length === 1) stop()
+    if (e.shiftKey && k === 's') return setSnap((s) => !s)
+    if (e.shiftKey && k === 'f') return addFrame()
+    if (e.shiftKey && k === 'i') return setSearchOpen(true)
+    if (e.altKey) return
+    if (k === 'v') return setTool('select')
+    if (k === 'h') return setTool('hand')
+    if (k === 'i') return void addPictures()
+    if (k === 'n') return addNote()
+    if (k === 't') return addText()
+    if (k === 's') return addShape()
+    if (k === 'c') return addSwatch()
+    if (k === 'a') return setAgentOpen(true)
+    if (k === 'f') return openInspector()
+    if (k === 'l') return setTool((t) => (t === 'connect' ? 'select' : 'connect'))
+    if (k === 'y') return setLayers((l) => !l)
+    if (k === 'm') return toggleMinimap()
+    if (k === 'p') return present()
+    if (k === 'r' && st.selectedIds.length) return rotate90()
+  }
+
+  useEffect(() => {
+    if (!isWeb) return
+    const onKey = (e: KeyboardEvent) => keyHandler.current(e)
+    const onUp = (e: KeyboardEvent) => e.key === ' ' && setSpaceHeld(false)
+    const onBlur = () => setSpaceHeld(false)
+    const onPaste = (e: ClipboardEvent) => {
+      const t = e.target as HTMLElement | null
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+      if (!S.current?.board) return
+      const files = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith('image/'))
+      if (files.length) {
+        e.preventDefault()
+        void Promise.all(files.map(fileToImage)).then((imgs) => placeImages(imgs))
+        return
+      }
+      const text = e.clipboardData?.getData('text/plain') ?? ''
+      const parsed = parseClipboardText(text)
+      e.preventDefault()
+      if (parsed) pasteItems(parsed)
+      else if (/^https?:\/\/\S+$/i.test(text.trim())) {
+        const url = text.trim()
+        if (/\.(png|jpe?g|gif|webp|avif)(\?.*)?$/i.test(url)) add([{ ...makeImage(centerPoint(), url, 4, 3), alt: 'Picture from a link' }])
+        else add([makeLink(centerPoint(), url)])
+      } else if (text.trim()) add([{ ...makeNote(centerPoint()), text: text.slice(0, 600), color: 'paper' }])
+      else if (heldItems().length) pasteItems(heldItems())
+    }
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('keyup', onUp)
+    window.addEventListener('blur', onBlur)
+    window.addEventListener('paste', onPaste)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keyup', onUp)
+      window.removeEventListener('blur', onBlur)
+      window.removeEventListener('paste', onPaste)
+    }
+    // Everything the handlers need is read through refs; install once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
