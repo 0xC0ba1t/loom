@@ -366,3 +366,61 @@ function NumField({ label, value, min, onCommit }: { label: string; value: numbe
   )
 }
 
+function LineField({ label, value, onCommit, multiline }: { label: string; value: string; onCommit: (v: string) => void; multiline?: boolean }) {
+  const [text, setText] = useState<string | null>(null)
+  return (
+    <View style={{ gap: 4 }}>
+      <AppText variant="bodySm" tone="soft">
+        {label}
+      </AppText>
+      <TextInput
+        value={text ?? value}
+        onChangeText={(t) => {
+          setText(t)
+          if (multiline) onCommit(t)
+        }}
+        onBlur={() => {
+          if (text !== null && !multiline) onCommit(text)
+          setText(null)
+        }}
+        onSubmitEditing={() => text !== null && !multiline && onCommit(text)}
+        multiline={multiline}
+        style={[styles.line, multiline && { minHeight: 76, textAlignVertical: 'top' }]}
+      />
+    </View>
+  )
+}
+
+function ColorRow({ value, onChange, allowNone }: { value: string; onChange: (c: string) => void; allowNone?: boolean }) {
+  const [hex, setHex] = useState<string | null>(null)
+  const ok = (h: string) => /^#[0-9a-f]{6}$/i.test(h)
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={styles.chips}>
+        {allowNone ? (
+          <PressableScale haptic="none" onPress={() => onChange('')} tip="No background" tipSide="top" style={[styles.dot, styles.none, !value && styles.dotOn]}>
+            <View style={styles.noneSlash} />
+          </PressableScale>
+        ) : null}
+        {PALETTE.map((c) => (
+          <PressableScale key={c} haptic="none" onPress={() => onChange(c)} accessibilityLabel={c} style={[styles.dot, { backgroundColor: c }, value.toLowerCase() === c.toLowerCase() && styles.dotOn]} />
+        ))}
+      </View>
+      <TextInput
+        value={hex ?? value}
+        onChangeText={(t) => {
+          setHex(t)
+          if (ok(t)) onChange(t.toUpperCase())
+        }}
+        onBlur={() => setHex(null)}
+        placeholder="#RRGGBB"
+        placeholderTextColor={colors.faint}
+        autoCapitalize="characters"
+        maxLength={7}
+        style={[styles.line, { fontFamily: font.medium, height: 36, minHeight: 36, paddingVertical: 6 }]}
+        accessibilityLabel="Hex colour"
+      />
+    </View>
+  )
+}
+
