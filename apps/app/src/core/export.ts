@@ -312,3 +312,41 @@ function drawConnector(ctx: CanvasRenderingContext2D, c: Item, all: Item[]) {
   ctx.restore()
 }
 
+/** Render the board (or some of its items) to an image. Web and desktop only. */
+export async function renderBoard(board: Board, opts: ExportOptions): Promise<Blob> {
+  if (Platform.OS !== 'web') throw new Error('Picture export is available in the web and desktop apps.')
+  const items = board.items.filter((i) => !i.hidden && (!opts.ids || opts.ids.includes(i.id) || (i.kind === 'connector' && opts.ids.includes(i.from ?? '') && opts.ids.includes(i.to ?? ''))))
+  const box = unionBounds(items)
+  if (!box) throw new Error('There is nothing to export yet.')
+  const pad = opts.padding ?? 60
+  let scale = opts.scale
+  const maxSide = 8192
+  while ((box.w + pad * 2) * scale > maxSide || (box.h + pad * 2) * scale > maxSide) scale = (scale - 1 || 0.5) as 1 | 2 | 3
+  const w = Math.ceil((box.w + pad * 2) * scale)
+  const h = Math.ceil((box.h + pad * 2) * scale)
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')!
+  await Promise.all(['Satoshi-Regular', 'Satoshi-Medium', 'Satoshi-Bold', 'Satoshi-Black', 'Satoshi-Italic'].map((f) => document.fonts?.load(`16px ${f}`).catch(() => [])))
+
+  if (opts.background !== 'transparent' || opts.format === 'jpeg') {
+    ctx.fillStyle = opts.background === 'white' || opts.background === 'transparent' ? '#FFFFFF' : colors.cork
+    ctx.fillRect(0, 0, w, h)
+    if (opts.background === 'cork') {
+      ctx.fillStyle = colors.corkDot
+      for (let gy = 7; gy < h; gy += 14 * scale) for (let gx = 7; gx < w; gx += 14 * scale) ctx.fillRect(gx, gy, 1.6 * scale, 1.6 * scale)
+    }
+  }
+  ctx.scale(scale, scale)
+  ctx.translate(pad - box.x, pad - box.y)
+  // Connectors first, so they tuck under the items they join.
+  const all = board.items
+  for (const conn of items.filter((i) => i.kind === 'connector')) drawConnector(ctx, conn, all)
+  for (const item of items.filter((i) => i.kind !== 'connector')) await drawItem(ctx, item)
+
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('The picture could not be created.'))), opts.format === 'jpeg' ? 'image/jpeg' : 'image/png', 0.92),
+  )
+}
+
