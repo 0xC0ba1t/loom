@@ -753,3 +753,303 @@ export default function BoardScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  /* ------------------------------------------------------------ loading and missing */
+
+  if (!store.ready) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={colors.pin} />
+      </View>
+    )
+  }
+  if (!board) {
+    return (
+      <View style={styles.center}>
+        <AppText variant="h2" tone="light">
+          This board is gone.
+        </AppText>
+        <AppText variant="body" tone="lightMuted" style={{ marginTop: 6, marginBottom: 18 }}>
+          It was deleted, or it belongs to a different account.
+        </AppText>
+        <Button label="Back to boards" variant="onDark" onPress={() => router.replace('/boards')} />
+      </View>
+    )
+  }
+
+  const allLocked = selected.length > 0 && selected.every((i) => i.locked)
+  const panelOnSide = inspector && selected.length > 0 && width > 820 && !compact
+
+  /* ------------------------------------------------------------ render */
+
+  return (
+    <View style={styles.root}>
+      {presenting === null ? (
+        compact ? (
+          <View style={[styles.topBar, styles.topBarCompact, { paddingTop: insets.top + 6 }]}>
+            <IconButton name="chevronLeft" label="All boards" onPress={() => router.replace('/boards')} size={44} />
+            <PressableScale onPress={() => boardMenu()} haptic="light" style={styles.titleCompact} accessibilityLabel={`${board.name}. Open board menu`}>
+              <AppText variant="h3" numberOfLines={1} tone="light" style={{ flexShrink: 1 }}>
+                {board.name}
+              </AppText>
+              <Icon name="chevronDown" size={16} color={colors.lightMuted} />
+            </PressableScale>
+            <IconButton name="undo" label="Undo" onPress={() => store.undo(board.id)} disabled={!hist.canUndo} size={44} />
+            <IconButton name="redo" label="Redo" onPress={() => store.redo(board.id)} disabled={!hist.canRedo} size={44} />
+            <IconButton name="more" label="More" onPress={moreMenu} size={44} />
+          </View>
+        ) : (
+        <View style={[styles.topBar, { paddingTop: insets.top + 6 }]}>
+          <IconButton name="chevronLeft" label="All boards" onPress={() => router.replace('/boards')} />
+          <PressableScale onPress={() => boardMenu()} haptic="none" style={styles.titleWrap} hoverStyle={{ backgroundColor: colors.walnutRaised }} accessibilityLabel="Board menu">
+            <View style={{ flex: 1 }}>
+              <AppText variant="h3" numberOfLines={1} tone="light">
+                {board.name}
+              </AppText>
+              <AppText variant="meta" tone="lightMuted">
+                {items.length} {items.length === 1 ? 'piece' : 'pieces'}
+              </AppText>
+            </View>
+            <Icon name="chevronDown" size={14} color={colors.lightMuted} />
+          </PressableScale>
+          <View style={{ flex: 1 }} />
+          <IconButton name="undo" label="Undo" keys={`${MOD} Z`} onPress={() => store.undo(board.id)} disabled={!hist.canUndo} />
+          <IconButton name="redo" label="Redo" keys={`${MOD} Shift Z`} onPress={() => store.redo(board.id)} disabled={!hist.canRedo} />
+          {wide ? <SyncPill status={store.sync} guest={store.guest} onPress={() => { if (store.sync === 'error') toast({ message: store.syncError ?? 'Not saved yet.', tone: 'error' }); store.retrySync() }} /> : null}
+          {wide ? <IconButton name="keyboard" label="Keyboard and mouse" keys="?" onPress={() => { setShortcutsOpen(true); tutorial.mark('shortcuts') }} /> : null}
+          <IconButton name="layers" label="Layers" keys="Y" active={layers} onPress={() => setLayers((l) => !l)} />
+          <IconButton name="download" label="Export" keys={`${MOD} E`} onPress={exportMenu} />
+          <IconButton name="help" label="Help and tour" onPress={helpMenu} />
+          <Button label="Present" icon="play" variant="primary" size="sm" onPress={present} />
+        </View>
+        )
+      ) : null}
+
+      <View style={styles.body}>
+        <View style={{ flex: 1 }}>
+          <Canvas
+            board={board}
+            apiRef={api}
+            selectedIds={selectedIds}
+            tool={tool}
+            panHeld={spaceHeld}
+            snap={snap}
+            multiSelect={multi}
+            onSelect={select}
+            onEdit={startEdit}
+            onConnect={connect}
+            inlineEditId={inlineId}
+            onInlineCommit={(id, text) => {
+              setInlineId(null)
+              if (text === null || !board) return
+              const item = items.find((i) => i.id === id)
+              if (item && item.text !== text) store.patchItem(board.id, id, { text })
+            }}
+            onCommit={onCommit}
+            onCameraChange={(camera) => store.setCamera(board.id, camera)}
+            onViewChange={setView}
+            onDraftChange={setDrafts}
+            onContextMenu={openMenu}
+            onDropFiles={(files, at) => void Promise.all(files.map(fileToImage)).then((imgs) => placeImages(imgs, at))}
+            onAction={(name) => tutorial.mark(name === 'rotate' ? 'resize' : name)}
+            renderSelectionBar={compact ? undefined : () => (
+              <View style={[styles.floatBar, shadow('md')]}>
+                <IconButton name="settings" label="Format" keys="F" size={34} active={inspector} onPress={openInspector} />
+                <Sep />
+                <IconButton name="rotate" label="Rotate 90°" keys="R" size={34} onPress={rotate90} />
+                <IconButton name="front" label="Bring to front" keys="Shift ]" size={34} onPress={() => arrange('front')} />
+                <IconButton name="back" label="Send to back" keys="Shift [" size={34} onPress={() => arrange('back')} />
+                <IconButton name="copy" label="Duplicate" keys={`${MOD} D`} size={34} onPress={() => duplicate()} />
+                <IconButton name={allLocked ? 'unlock' : 'lock'} label={allLocked ? 'Unlock' : 'Lock in place'} keys={`${MOD} L`} size={34} onPress={() => toggleLock()} />
+                <IconButton name="more" label="More" size={34} onPress={() => setMenu({ at: { x: Math.max(8, view.w / 2), y: 150 }, entries: itemEntries(selectedIds) })} />
+                <Sep />
+                <IconButton name="trash" label="Delete" keys="Del" size={34} onPress={() => remove()} />
+              </View>
+            )}
+            renderHoverBar={compact ? undefined : (item) => (
+              <View style={[styles.floatBar, styles.hoverBar, shadow('md')]}>
+                <IconButton name="copy" label="Duplicate" size={30} tipSide="top" onPress={() => duplicate([item.id])} />
+                <IconButton name={item.locked ? 'unlock' : 'lock'} label={item.locked ? 'Unlock' : 'Lock'} size={30} tipSide="top" onPress={() => toggleLock([item.id])} />
+                <IconButton name="front" label="Bring to front" size={30} tipSide="top" onPress={() => store.update(board.id, (l) => reorder(l, [item.id], 'front'))} />
+                <IconButton name="trash" label="Delete" size={30} tipSide="top" onPress={() => remove([item.id])} />
+              </View>
+            )}
+          >
+            {presenting === null && tutorial.tour === 'on' ? (
+              <View style={styles.tourWrap} pointerEvents="box-none">
+                <TutorialCard />
+              </View>
+            ) : null}
+
+            {presenting === null ? (
+              compact ? (
+                <View style={[styles.viewCol, { bottom: 12, right: 12 }]} pointerEvents="box-none">
+                  <PressableScale onPress={() => api.current?.fit()} haptic="light" style={styles.fab} accessibilityLabel="Fit everything on screen">
+                    <Icon name="fit" size={22} color={colors.light} />
+                  </PressableScale>
+                </View>
+              ) : (
+              <View style={[styles.viewCol, panelOnSide && { right: 324 }]} pointerEvents="box-none">
+                {minimap ? <Minimap items={items.map((i) => (drafts[i.id] ? { ...i, ...drafts[i.id] } : i))} view={view} selectedIds={selectedIds} onNavigate={(x, y) => api.current?.panTo(x, y)} /> : null}
+                <View style={[styles.zoomBar, shadow('md')]}>
+                  <IconButton name="minus" label="Zoom out" keys={`${MOD} −`} size={34} onPress={() => api.current?.zoomBy(0.8)} />
+                  <PressableScale haptic="none" onPress={() => api.current?.zoomTo(1)} tip="Zoom to 100%" tipKeys="Shift 0" style={styles.zoomText} hoverStyle={{ backgroundColor: colors.walnutRaised }}>
+                    <AppText variant="meta" tone="light">
+                      {Math.round(view.zoom * 100)}%
+                    </AppText>
+                  </PressableScale>
+                  <IconButton name="plus" label="Zoom in" keys={`${MOD} +`} size={34} onPress={() => api.current?.zoomBy(1.25)} />
+                  <IconButton name="fit" label="Zoom to fit" keys="Shift 1" size={34} onPress={() => api.current?.fit()} />
+                  <IconButton name="map" label={minimap ? 'Hide minimap' : 'Show minimap'} keys="M" size={34} active={minimap} onPress={toggleMinimap} />
+                </View>
+              </View>
+              )
+            ) : null}
+
+            {presenting !== null ? (
+              <View style={styles.presentBar} pointerEvents="box-none">
+                <View style={[styles.floatBar, shadow('lg')]}>
+                  <IconButton name="chevronLeft" label="Previous" keys="←" size={38} onPress={() => setPresenting((p) => Math.max((p ?? 0) - 1, 0))} disabled={presenting === 0} />
+                  <AppText variant="label" tone="light" style={{ minWidth: 64, textAlign: 'center' }}>
+                    {presenting + 1} of {ordered.length}
+                  </AppText>
+                  <IconButton name="chevronRight" label="Next" keys="→" size={38} onPress={() => setPresenting((p) => Math.min((p ?? 0) + 1, ordered.length - 1))} disabled={presenting >= ordered.length - 1} />
+                  <Sep />
+                  <IconButton name="close" label="Leave presenting" keys="Esc" size={38} onPress={leavePresent} />
+                </View>
+              </View>
+            ) : null}
+
+            {busy ? (
+              <View style={styles.busy} pointerEvents="none">
+                <ActivityIndicator color={colors.light} />
+              </View>
+            ) : null}
+          </Canvas>
+
+          {panelOnSide ? <Inspector items={selected} actions={inspectorActions} floating /> : null}
+          {layers && wide && !compact ? (
+            <LayersPanel items={items} selectedIds={selectedIds} floating onClose={() => setLayers(false)} onSelect={layerSelect} onPatch={(id, p) => patch([id], p)} onMove={(id, dir) => store.update(board.id, (l) => reorder(l, [id], dir))} />
+          ) : null}
+        </View>
+      </View>
+
+      {presenting === null && compact ? (
+        selected.length > 0 ? (
+          <View style={[styles.dock, { paddingBottom: insets.bottom + 8 }]}>
+            {selected.length === 1 && ['note', 'text', 'frame', 'link'].includes(selected[0]!.kind) ? <DockButton icon="pencil" label="Edit" onPress={() => startEdit(selected[0]!)} /> : null}
+            <DockButton icon="settings" label="Format" on={inspector} onPress={openInspector} />
+            <DockButton icon="copy" label="Duplicate" onPress={() => duplicate()} />
+            <DockButton icon="front" label="To front" onPress={() => arrange('front')} />
+            <DockButton icon={allLocked ? 'unlock' : 'lock'} label={allLocked ? 'Unlock' : 'Lock'} onPress={() => toggleLock()} />
+            <DockButton icon="trash" label="Delete" danger onPress={() => remove()} />
+            <DockButton icon="more" label="More" onPress={() => setMenu({ at: { x: 0, y: 0 }, entries: itemEntries(selectedIds), title: selected.length === 1 ? describeItem(selected[0]!) : `${selected.length} items` })} />
+          </View>
+        ) : (
+          <View style={[styles.dock, { paddingBottom: insets.bottom + 8 }]}>
+            <DockButton icon="pointer" label="Select" on={tool === 'select'} onPress={() => setTool('select')} />
+            <DockButton icon="hand" label="Hand" on={tool === 'hand'} onPress={() => setTool('hand')} />
+            <PressableScale onPress={() => setAddOpen(true)} haptic="medium" style={styles.addFab} accessibilityLabel="Add to the board">
+              <Icon name="plus" size={28} color="#fff" strokeWidth={2.2} />
+            </PressableScale>
+            <DockButton icon="connect" label="Connect" on={tool === 'connect'} onPress={() => setTool((t) => (t === 'connect' ? 'select' : 'connect'))} />
+            <DockButton icon="grid" label="Multi" on={multi} onPress={() => setMulti((m) => !m)} />
+          </View>
+        )
+      ) : null}
+
+      {presenting === null && !compact ? (
+        <View style={[styles.toolbar, { paddingBottom: insets.bottom + 8 }]}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.toolbarInner}>
+            <Tool icon="pointer" label="Select" keys="V" on={tool === 'select'} onPress={() => setTool('select')} />
+            <Tool icon="hand" label="Hand" keys="H" on={tool === 'hand'} onPress={() => setTool('hand')} />
+            {!isWeb ? <Tool icon="grid" label="Multi" on={multi} onPress={() => setMulti((m) => !m)} tip="Tap items to select several" /> : null}
+            <ToolSep />
+            <Tool icon="image" label="Picture" keys="I" onPress={() => void addPictures()} />
+            <Tool icon="note" label="Note" keys="N" onPress={() => addNote()} />
+            <Tool icon="text" label="Heading" keys="T" onPress={() => addText()} />
+            <Tool icon="shapes" label="Shape" keys="S" onPress={() => addShape()} />
+            <Tool icon="palette" label="Colours" keys="C" onPress={() => addSwatch()} />
+            <Tool icon="frame" label="Section" keys="Shift F" onPress={() => addFrame()} />
+            <Tool icon="connect" label="Connect" keys="L" on={tool === 'connect'} onPress={() => setTool((t) => (t === 'connect' ? 'select' : 'connect'))} />
+            <Tool icon="search" label="Find" keys="Shift I" onPress={() => setSearchOpen(true)} />
+            <ToolSep />
+            <Tool icon="pencil" label="Ideas" keys="A" onPress={() => setAgentOpen(true)} />
+            {!wide ? <Tool icon="plus" label="More" onPress={() => setAddOpen(true)} /> : null}
+          </ScrollView>
+        </View>
+      ) : null}
+
+      <ContextMenu at={menu?.at ?? null} entries={menu?.entries ?? []} onClose={resetMenu} sheet={compact} title={menu?.title} />
+
+      <AddSheet visible={addOpen} onClose={() => setAddOpen(false)} onNote={(c) => addNote(undefined, c)} onText={() => addText()} onSwatch={() => addSwatch()} onImage={() => void addPictures()} onAgent={() => { setAddOpen(false); setAgentOpen(true) }} onFind={() => { setAddOpen(false); setSearchOpen(true) }} onShape={() => addShape()} onSection={() => { setAddOpen(false); addFrame() }} onConnect={() => { setAddOpen(false); setTool('connect'); toast({ message: 'Drag from one item to another to connect them.' }) }} />
+
+      <ItemSheet
+        item={editing}
+        onClose={() => setEditing(null)}
+        onSave={(itemId, p) => store.patchItem(board.id, itemId, p)}
+        onDelete={(itemId) => {
+          store.removeItem(board.id, itemId)
+          setEditing(null)
+          setSelectedIds([])
+        }}
+      />
+
+      <AgentSheet visible={agentOpen} onClose={() => setAgentOpen(false)} mode="extend-board" boardTitle={board.name} onResult={applyAgent} />
+      <ProviderSheet visible={providerOpen} onClose={() => setProviderOpen(false)} />
+      <ShortcutsSheet visible={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <ImageSearchSheet visible={searchOpen} onClose={() => setSearchOpen(false)} onAdd={addFound} />
+      <VersionSheet
+        visible={versionsOpen}
+        onClose={() => setVersionsOpen(false)}
+        board={board}
+        load={() => store.versions(board.id)}
+        onSaveNow={() => store.saveVersion(board.id, 'Saved by hand')}
+        onRestore={(v) => {
+          store.restoreVersion(board.id, v)
+          setSelectedIds([])
+          toast({ message: 'Restored. Undo brings back what was here.', action: { label: 'Undo', onPress: () => store.undo(board.id) } })
+        }}
+      />
+      {!wide || compact ? (
+        <Sheet visible={layers} onClose={() => setLayers(false)} scroll={false}>
+          <View style={{ height: 460, marginLeft: -52, marginRight: -space.xl, marginBottom: -space.xl }}>
+            <LayersPanel items={items} selectedIds={selectedIds} onClose={() => setLayers(false)} onSelect={layerSelect} onPatch={(id, p) => patch([id], p)} onMove={(id, dir) => store.update(board.id, (l) => reorder(l, [id], dir))} />
+          </View>
+        </Sheet>
+      ) : null}
+      <ExportSheet
+        visible={exportOpen}
+        onClose={() => setExportOpen(false)}
+        board={board}
+        selectedIds={selectedIds}
+        onDone={(what) => {
+          tutorial.mark('export')
+          toast({ message: what === 'copy' ? 'Copied the picture. Paste it anywhere.' : what === 'backup' ? 'Saved a backup file.' : what === 'page' ? `Saved ${slug(board.name)}.html. Open it in any browser.` : `Saved ${slug(board.name)}.png.` })
+        }}
+      />
+
+      {!panelOnSide ? (
+        <Sheet visible={inspector && selected.length > 0} onClose={() => setInspector(false)} scroll={false}>
+          <View style={{ height: 520, marginLeft: -52, marginRight: -space.xl, marginBottom: -space.xl }}>
+            <Inspector items={selected} actions={inspectorActions} />
+          </View>
+        </Sheet>
+      ) : null}
+
+      <Sheet visible={renaming} onClose={() => setRenaming(false)} title="Rename board">
+        <Field label="Name" value={renameValue} onChangeText={setRenameValue} autoFocus />
+        <Button
+          label="Save"
+          variant="primary"
+          onPress={() => {
+            store.renameBoard(board.id, renameValue)
+            setRenaming(false)
+          }}
+        />
+      </Sheet>
+
+      <Onboarding onOpenProvider={() => setProviderOpen(true)} />
+    </View>
+  )
+}
+
