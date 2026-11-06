@@ -1053,3 +1053,32 @@ export default function BoardScreen() {
   )
 }
 
+function DockButton({ icon, label, onPress, on, danger }: { icon: IconName; label: string; onPress: () => void; on?: boolean; danger?: boolean }) {
+  return (
+    <PressableScale onPress={onPress} haptic="light" style={[styles.dockBtn, on && styles.dockBtnOn]} accessibilityLabel={label}>
+      <Icon name={icon} size={22} color={danger ? '#F29B90' : on ? '#fff' : colors.light} />
+      <AppText variant="meta" style={{ color: danger ? '#F29B90' : on ? '#fff' : colors.lightMuted, fontSize: 11 }} numberOfLines={1}>
+        {label}
+      </AppText>
+    </PressableScale>
+  )
+}
+
+function Sep() {
+  return <View style={{ width: 1, height: 20, backgroundColor: colors.walnutLine, marginHorizontal: 3 }} />
+}
+function ToolSep() {
+  return <View style={{ width: 1, height: 26, backgroundColor: colors.walnutLine, marginHorizontal: 6, alignSelf: 'center' }} />
+}
+
+function Tool({ icon, label, keys, on, onPress, tip }: { icon: IconName; label: string; keys?: string; on?: boolean; onPress: () => void; tip?: string }) {
+  return (
+    <PressableScale onPress={onPress} haptic="light" tip={tip ?? label} tipKeys={keys} tipSide="top" style={[styles.tool, on && styles.toolOn]} hoverStyle={{ backgroundColor: on ? colors.pinDeep : colors.walnutRaised }}>
+      <Icon name={icon} size={19} color={on ? '#fff' : colors.light} />
+      <AppText variant="meta" style={{ color: on ? '#fff' : colors.lightMuted, fontSize: 11 }}>
+        {label}
+      </AppText>
+    </PressableScale>
+  )
+}
+
