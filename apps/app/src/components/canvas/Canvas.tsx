@@ -1046,3 +1046,46 @@ export function Canvas(props: Props) {
   )
 }
 
+/** Announces the selection to screen readers. Visually hidden. */
+function AppTextSr({ count, label }: { count: number; label: string }) {
+  return (
+    <View style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} accessibilityLiveRegion="polite" accessible accessibilityLabel={count === 0 ? 'Nothing selected' : count === 1 ? `Selected: ${label}` : `${count} items selected`} />
+  )
+}
+
+const corkGrain = (Platform.OS === 'web'
+  ? { backgroundImage: 'radial-gradient(#b48d63 1.4px, transparent 1.8px)', backgroundSize: '14px 14px' }
+  : {}) as object
+
+/** One item in world space. Memoised so panning does not re-render every picture. */
+const WorldItem = memo(function WorldItem({ item, fresh }: { item: Item; fresh: boolean }) {
+  const first = useRef(fresh)
+  const body = <ItemView item={item} />
+  return (
+    <View
+      accessible
+      accessibilityLabel={describeItem(item)}
+      accessibilityRole={item.kind === 'image' ? 'image' : item.kind === 'link' ? 'link' : 'text'}
+      // Android draws rotated views without smoothing their edges; a per-item texture fixes the jagged outline.
+      renderToHardwareTextureAndroid={item.rotation % 360 !== 0}
+      needsOffscreenAlphaCompositing={item.rotation % 360 !== 0}
+      style={{
+        position: 'absolute',
+        left: ORIGIN + item.x,
+        top: ORIGIN + item.y,
+        width: item.w,
+        height: item.h,
+        transform: [{ rotate: `${item.rotation}deg` }],
+      }}
+    >
+      {first.current ? (
+        <Reveal kind="drop" tilt={item.id.charCodeAt(item.id.length - 1) % 2 ? 5 : -5} style={{ width: '100%', height: '100%' }}>
+          {body}
+        </Reveal>
+      ) : (
+        body
+      )}
+    </View>
+  )
+})
+
