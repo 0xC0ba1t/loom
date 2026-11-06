@@ -191,3 +191,36 @@ export function ExportSheet({ visible, onClose, board, selectedIds, onDone }: Pr
   )
 }
 
+function Group({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <View style={{ gap: 5 }}>
+      <AppText variant="label" tone="soft">
+        {label}
+      </AppText>
+      {children}
+    </View>
+  )
+}
+
+function Seg({ value, options, onChange }: { value: string; options: [string, string][]; onChange: (v: string) => void }) {
+  return (
+    <View style={styles.seg}>
+      {options.map(([v, text]) => (
+        <PressableScale key={v} haptic="none" scaleTo={1} onPress={() => onChange(v)} hoverStyle={{ backgroundColor: value === v ? colors.walnut : 'rgba(36,29,21,0.06)' }} style={[styles.segItem, value === v && styles.segOn]}>
+          <AppText variant="bodySm" style={{ color: value === v ? '#fff' : colors.ink }}>
+            {text}
+          </AppText>
+        </PressableScale>
+      ))}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  preview: { height: 190, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: '#E9E4DA' },
+  seg: { flexDirection: 'row', borderWidth: 1, borderColor: colors.lineStrong, borderRadius: radius.md, overflow: 'hidden' },
+  segItem: { flex: 1, height: 34, alignItems: 'center', justifyContent: 'center' },
+  segOn: { backgroundColor: colors.walnut },
+  actions: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  backup: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.cardLine },
+})
