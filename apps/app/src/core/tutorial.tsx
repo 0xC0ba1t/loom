@@ -39,3 +39,95 @@ export function tourSteps(touch: boolean): Step[] {
       ]
 }
 
+type Tutorial = {
+  ready: boolean
+  onboarded: boolean
+  finishOnboarding: () => void
+  replayOnboarding: () => void
+  /** Tour state: 'off' until started, 'on' while running, 'done' once finished or skipped. */
+  tour: 'off' | 'on' | 'done'
+  done: StepId[]
+  startTour: () => void
+  skipTour: () => void
+  mark: (id: StepId) => void
+}
+
+const Ctx = createContext<Tutorial | null>(null)
+
+export function useTutorial() {
+  const v = use(Ctx)
+  if (!v) throw new Error('useTutorial must be used inside <TutorialProvider>')
+  return v
+}
+
+export function TutorialProvider({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false)
+  const [onboarded, setOnboarded] = useState(true)
+  const [tour, setTour] = useState<'off' | 'on' | 'done'>('off')
+  const [done, setDone] = useState<StepId[]>([])
+  const doneRef = useRef<StepId[]>([])
+  const tourRef = useRef(tour)
+  useEffect(() => {
+    tourRef.current = tour
+  }, [tour])
+
+  useEffect(() => {
+    void (async () => {
+      const o = await storage.get<boolean>(KEYS.onboarded)
+      const t = await storage.get<{ tour: 'off' | 'on' | 'done'; done: StepId[] }>(KEYS.tutorial)
+      setOnboarded(!!o)
+      if (t) {
+        setTour(t.tour)
+        setDone(t.done)
+        doneRef.current = t.done
+      }
+      setReady(true)
+    })()
+  }, [])
+
+  const save = useCallback((t: 'off' | 'on' | 'done', d: StepId[]) => void storage.set(KEYS.tutorial, { tour: t, done: d }), [])
+
+  const finishOnboarding = useCallback(() => {
+    setOnboarded(true)
+    void storage.set(KEYS.onboarded, true)
+  }, [])
+
+  const replayOnboarding = useCallback(() => {
+    setOnboarded(false)
+    void storage.set(KEYS.onboarded, false)
+  }, [])
+
+  const startTour = useCallback(() => {
+    doneRef.current = []
+    setDone([])
+    setTour('on')
+    save('on', [])
+  }, [save])
+
+  const skipTour = useCallback(() => {
+    setTour('done')
+    save('done', doneRef.current)
+  }, [save])
+
+  const mark = useCallback(
+    (id: StepId) => {
+      if (tourRef.current !== 'on' || doneRef.current.includes(id)) return
+      const next = [...doneRef.current, id]
+      doneRef.current = next
+      setDone(next)
+      const total = tourSteps(isTouchDevice).length
+      const all = tourSteps(isTouchDevice).every((s) => next.includes(s.id))
+      if (all || next.length >= total) {
+        setTour('done')
+        save('done', next)
+      } else save('on', next)
+    },
+    [save],
+  )
+
+  const value = useMemo<Tutorial>(
+    () => ({ ready, onboarded, finishOnboarding, replayOnboarding, tour, done, startTour, skipTour, mark }),
+    [ready, onboarded, finishOnboarding, replayOnboarding, tour, done, startTour, skipTour, mark],
+  )
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
