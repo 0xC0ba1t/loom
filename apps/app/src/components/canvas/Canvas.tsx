@@ -1089,3 +1089,35 @@ const WorldItem = memo(function WorldItem({ item, fresh }: { item: Item; fresh: 
   )
 })
 
+function Outline({ item, screenOf, zoom, color, width, dashed }: { item: Item; screenOf: (p: Pt) => Pt; zoom: number; color: string; width: number; dashed?: boolean }) {
+  const c = screenOf(center(item))
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        left: c.x - (item.w * zoom) / 2 - 1,
+        top: c.y - (item.h * zoom) / 2 - 1,
+        width: item.w * zoom + 2,
+        height: item.h * zoom + 2,
+        borderWidth: width,
+        borderColor: color,
+        borderStyle: dashed ? 'dashed' : 'solid',
+        transform: [{ rotate: `${item.rotation}deg` }],
+      }}
+    />
+  )
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, overflow: 'hidden', backgroundColor: colors.cork },
+  surface: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  groupFrame: { borderWidth: 1.5, borderColor: colors.pin, borderStyle: 'dashed' },
+  handle: { position: 'absolute', width: 11, height: 11, backgroundColor: '#fff', borderWidth: 2, borderColor: colors.pin, borderRadius: 2 },
+  handleEdge: { width: 9, height: 9, margin: 1 },
+  stem: { position: 'absolute', top: -34, width: 1.5, height: 34, backgroundColor: colors.pin },
+  rotateKnob: { position: 'absolute', top: -41, width: 14, height: 14, borderRadius: 7, backgroundColor: '#fff', borderWidth: 2, borderColor: colors.pin },
+  marquee: { position: 'absolute', borderWidth: 1, borderColor: colors.pin, backgroundColor: 'rgba(210,56,43,0.12)' },
+  bar: { position: 'absolute', transform: [{ translateX: '-50%' }, { translateY: '-100%' }] as never, zIndex: 20 },
+  drop: { ...StyleSheet.absoluteFill, padding: 14 },
+  dropInner: { flex: 1, borderWidth: 3, borderColor: colors.pin, borderStyle: 'dashed', borderRadius: 8, backgroundColor: 'rgba(210,56,43,0.08)' },
+})
