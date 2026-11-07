@@ -1082,3 +1082,29 @@ function Tool({ icon, label, keys, on, onPress, tip }: { icon: IconName; label: 
   )
 }
 
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.walnut },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, backgroundColor: colors.walnut },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.md, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: colors.walnutLine, zIndex: 40 },
+  topBarCompact: { gap: 2, paddingHorizontal: 8 },
+  titleCompact: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 10 },
+  dock: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingTop: 6, paddingHorizontal: 6, borderTopWidth: 1, borderTopColor: colors.walnutLine, backgroundColor: colors.walnut },
+  dockBtn: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: radius.lg, marginHorizontal: 2 },
+  dockBtnOn: { backgroundColor: colors.pin },
+  addFab: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.pin, alignItems: 'center', justifyContent: 'center', marginHorizontal: 8, marginTop: -18, borderWidth: 3, borderColor: colors.walnut },
+  fab: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.walnut, borderWidth: 1, borderColor: colors.walnutLine, alignItems: 'center', justifyContent: 'center' },
+  titleWrap: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.md, maxWidth: 340 },
+  body: { flex: 1, flexDirection: 'row' },
+  floatBar: { flexDirection: 'row', alignItems: 'center', gap: 2, padding: 4, backgroundColor: colors.walnut, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.walnutLine },
+  hoverBar: { padding: 3 },
+  toolbar: { borderTopWidth: 1, borderTopColor: colors.walnutLine, paddingTop: 6 },
+  toolbarInner: { gap: 4, paddingHorizontal: space.md, alignItems: 'center', flexGrow: 1, justifyContent: 'center' },
+  tool: { minWidth: 62, height: 48, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: radius.md, paddingHorizontal: 6 },
+  toolOn: { backgroundColor: colors.pin },
+  tourWrap: { position: 'absolute', left: 14, bottom: 14, zIndex: 25 },
+  viewCol: { position: 'absolute', right: 14, bottom: 14, alignItems: 'flex-end', gap: 8, zIndex: 25 },
+  zoomBar: { flexDirection: 'row', alignItems: 'center', gap: 2, padding: 3, backgroundColor: colors.walnut, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.walnutLine },
+  zoomText: { minWidth: 52, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md },
+  presentBar: { position: 'absolute', left: 0, right: 0, bottom: 22, alignItems: 'center', zIndex: 30 },
+  busy: { position: 'absolute', top: 14, alignSelf: 'center', padding: 10, borderRadius: radius.lg, backgroundColor: colors.walnut },
+})
