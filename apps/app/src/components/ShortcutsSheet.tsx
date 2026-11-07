@@ -85,3 +85,49 @@ const GROUPS: { title: string; rows: Row[] }[] = [
   },
 ]
 
+type Props = { visible: boolean; onClose: () => void }
+
+export function ShortcutsSheet({ visible, onClose }: Props) {
+  return (
+    <Sheet visible={visible} onClose={onClose} title="Keyboard and mouse">
+      <AppText variant="bodySm" tone="soft">
+        Scroll or drag with two fingers to pan. Hold {MOD} and scroll, or pinch, to zoom.
+      </AppText>
+      {GROUPS.map((g) => (
+        <View key={g.title} style={{ gap: 2 }}>
+          <AppText variant="label" tone="muted" style={{ marginTop: 6 }}>
+            {g.title}
+          </AppText>
+          {g.rows.map(([label, keys]) => (
+            <View key={label} style={styles.row}>
+              <AppText variant="bodySm" tone="ink" style={{ flex: 1 }}>
+                {label}
+              </AppText>
+              <View style={styles.keys}>
+                {keys.map((k, i) =>
+                  k.startsWith('+') || k.includes('/') || k.includes('click') || k.includes('Drag') || k.includes('button') ? (
+                    <AppText key={i} variant="meta" tone="muted">
+                      {k}
+                    </AppText>
+                  ) : (
+                    <View key={i} style={styles.key}>
+                      <AppText variant="meta" tone="ink">
+                        {k}
+                      </AppText>
+                    </View>
+                  ),
+                )}
+              </View>
+            </View>
+          ))}
+        </View>
+      ))}
+    </Sheet>
+  )
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.cardLine },
+  keys: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1, flexWrap: 'wrap', justifyContent: 'flex-end' },
+  key: { minWidth: 24, paddingHorizontal: 6, height: 24, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.mount, alignItems: 'center', justifyContent: 'center' },
+})
