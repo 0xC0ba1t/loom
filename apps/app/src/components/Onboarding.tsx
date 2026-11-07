@@ -135,3 +135,25 @@ export function Onboarding({ onOpenProvider }: Props) {
   )
 }
 
+function Point({ icon, text }: { icon: IconName; text: string }) {
+  return (
+    <View style={styles.point}>
+      <View style={styles.pointIcon}>
+        <Icon name={icon} size={17} color={colors.blue} />
+      </View>
+      <AppText variant="body" tone="ink" style={{ flex: 1 }}>
+        {text}
+      </AppText>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  point: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  pointIcon: { width: 30, height: 30, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.mount, alignItems: 'center', justifyContent: 'center' },
+  footer: { gap: 12 },
+  dots: { flexDirection: 'row', gap: 6 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.line },
+  dotOn: { backgroundColor: colors.pin },
+  footerButtons: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+})
