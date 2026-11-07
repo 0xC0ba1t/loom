@@ -34,3 +34,32 @@ export const PROVIDERS: ProviderInfo[] = [
   { id: 'custom', label: 'Other (OpenAI compatible)', baseUrl: '', protocol: 'openai', models: [], needsKey: false, keyHelp: 'Any server that speaks the OpenAI chat API.' },
 ]
 
+export const providerInfo = (id: ProviderId) => PROVIDERS.find((p) => p.id === id) ?? PROVIDERS[0]!
+
+export type ProviderConfig = { id: ProviderId; baseUrl: string; model: string; apiKey: string }
+
+/* ------------------------------------------------------------------ storage */
+
+const KEY_NAME = 'loom.provider.key.v1'
+
+async function readKey(): Promise<string> {
+  try {
+    if (Platform.OS === 'web') return (typeof localStorage !== 'undefined' && localStorage.getItem(KEY_NAME)) || ''
+    return (await SecureStore.getItemAsync(KEY_NAME)) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+async function writeKey(value: string) {
+  try {
+    if (Platform.OS === 'web') {
+      if (value) localStorage.setItem(KEY_NAME, value)
+      else localStorage.removeItem(KEY_NAME)
+    } else if (value) await SecureStore.setItemAsync(KEY_NAME, value)
+    else await SecureStore.deleteItemAsync(KEY_NAME)
+  } catch {
+    /* storage unavailable */
+  }
+}
+
