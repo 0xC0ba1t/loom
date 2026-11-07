@@ -350,3 +350,45 @@ export async function renderBoard(board: Board, opts: ExportOptions): Promise<Bl
   )
 }
 
+export function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 4000)
+}
+
+export const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'board'
+
+/** The board as a JSON file: a backup you can import later. */
+export async function exportBoardJson(board: Board) {
+  const portable = { ...board, rev: undefined, items: await inlineImages(board.items) }
+  const text = JSON.stringify({ loom: 1, board: portable }, null, 2)
+  if (Platform.OS === 'web') downloadBlob(new Blob([text], { type: 'application/json' }), `${slug(board.name)}.loom.json`)
+  else await Share.share({ message: text, title: `${board.name}.loom.json` })
+}
+
+export function parseBoardJson(text: string): Board | null {
+  try {
+    const data = JSON.parse(text) as { loom?: number; board?: Board }
+    const b = data.board
+    if (!b || !Array.isArray(b.items) || typeof b.name !== 'string') return null
+    return b
+  } catch {
+    return null
+  }
+}
+
+export { bounds }
+
+/** Save one picture from the board to disk. Web and desktop only. */
+export async function downloadItemImage(item: Item) {
+  const src = item.src?.startsWith('lib:') ? resolveSrc(item) : item.src ? await resolveUri(item.src) : null
+  if (!src || Platform.OS !== 'web') throw new Error('Saving a picture is available in the web and desktop apps.')
+  const blob = await (await fetch(src)).blob()
+  const ext = blob.type.includes('png') ? 'png' : blob.type.includes('webp') ? 'webp' : 'jpg'
+  downloadBlob(blob, `${slug(item.caption || item.alt || 'picture')}.${ext}`)
+}
