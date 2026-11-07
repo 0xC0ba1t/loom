@@ -424,3 +424,39 @@ function ColorRow({ value, onChange, allowNone }: { value: string; onChange: (c:
   )
 }
 
+function ColorChip({ value, onChange }: { value: string; onChange: (c: string) => void }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <View style={{ gap: 6 }}>
+      <PressableScale haptic="none" onPress={() => setOpen((o) => !o)} style={[styles.dot, { backgroundColor: value }, open && styles.dotOn]} accessibilityLabel={`Colour ${value}`} />
+      {open ? <ColorRow value={value} onChange={onChange} /> : null}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  panel: { backgroundColor: colors.card, flex: 1 },
+  floating: { position: 'absolute', right: 12, top: 64, bottom: 96, width: 296, borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: colors.line, zIndex: 30 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line },
+  body: { padding: 14, gap: 18, paddingBottom: 28 },
+  section: { gap: 8 },
+  sectionTitle: { fontFamily: font.bold },
+  iconRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
+  grid2: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  num: { width: '48%', gap: 3 },
+  numInput: { height: 34, borderWidth: 1, borderColor: colors.lineStrong, borderRadius: radius.md, paddingHorizontal: 8, fontFamily: font.medium, fontSize: 13, color: colors.ink, backgroundColor: colors.mount },
+  line: { minHeight: 38, borderWidth: 1, borderColor: colors.lineStrong, borderRadius: radius.md, paddingHorizontal: 10, paddingVertical: 8, fontFamily: font.regular, fontSize: 14, color: colors.ink, backgroundColor: colors.mount },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
+  chipBtn: { paddingHorizontal: 10, height: 30, borderRadius: radius.md, borderWidth: 1, borderColor: colors.lineStrong, alignItems: 'center', justifyContent: 'center' },
+  toggle: { width: 34, height: 34, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  toggleOn: { borderColor: colors.pin, backgroundColor: colors.pinSoft },
+  pinGlyph: { width: 12, height: 12, borderRadius: 6 },
+  seg: { flexDirection: 'row', borderWidth: 1, borderColor: colors.lineStrong, borderRadius: radius.md, overflow: 'hidden' },
+  segItem: { flex: 1, height: 32, alignItems: 'center', justifyContent: 'center' },
+  segOn: { backgroundColor: colors.walnut },
+  dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: colors.line },
+  dotOn: { borderWidth: 2, borderColor: colors.pin },
+  none: { backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  noneSlash: { width: 30, height: 2, backgroundColor: colors.pin, transform: [{ rotate: '-45deg' }] },
+})
+
