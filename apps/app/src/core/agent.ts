@@ -236,3 +236,19 @@ function compose(pieces: Piece[]): Item[] {
   return items
 }
 
+export type AgentReply = { message: string; spec: BoardSpec }
+
+export async function runAgent(config: ProviderConfig, input: { prompt: string; boardTitle?: string }): Promise<AgentReply> {
+  const library = LIBRARY_KEYS.map((k) => `- ${k}: ${LIBRARY[k].alt}`).join('\n')
+  const user = [input.boardTitle ? `The board is called "${input.boardTitle}".` : '', `What they are planning: ${input.prompt}`, `Available images:\n${library}`].filter(Boolean).join('\n\n')
+
+  const text = await complete(config, SYSTEM, user, { json: true, maxTokens: 1800 })
+  const payload = extractJson(text)
+  if (!payload?.pieces?.length) throw new AgentError('The model did not send back something Loom could use. Try again, or pick a more capable model.')
+  const items = compose(payload.pieces.slice(0, 14))
+  if (!items.length) throw new AgentError('The model did not send back something Loom could use. Try again, or pick a more capable model.')
+  return {
+    message: String(payload.message ?? 'Here is a starting point. Move things around and make it yours.').slice(0, 400),
+    spec: { title: String(payload.title ?? 'New board').slice(0, 60), summary: String(payload.message ?? '').slice(0, 300), items },
+  }
+}
