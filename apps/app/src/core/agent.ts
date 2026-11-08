@@ -138,3 +138,38 @@ async function complete(config: ProviderConfig, system: string, user: string, op
   }
 }
 
+/** Check that the address, model and key work. Resolves with the model's short reply. */
+export async function testProvider(config: ProviderConfig): Promise<string> {
+  const text = await complete(config, 'You are a connection test.', 'Reply with the single word: ready', { json: false, maxTokens: 16 })
+  return text.trim().slice(0, 40) || 'ready'
+}
+
+/* ------------------------------------------------------------------ composing a board */
+
+const NOTE_COLORS: NoteColor[] = ['butter', 'blush', 'sky', 'mint', 'lilac', 'paper']
+const PORTRAIT = new Set(['sitters', 'portrait', 'vase', 'carafe', 'lamp', 'mugs', 'profile'])
+
+type Piece =
+  | { type: 'image'; image: string; caption?: string }
+  | { type: 'note'; text: string; color?: string }
+  | { type: 'text'; text: string }
+  | { type: 'palette'; colors: string[] }
+
+type Payload = { message?: string; title?: string; pieces?: Piece[] }
+
+/** Curated slots in a 1400 x 1020 frame. The model never chooses coordinates. */
+const SLOTS = [
+  { x: -640, y: -400, w: 330, h: 330, r: -3 },
+  { x: -270, y: -430, w: 300, h: 230, r: 2 },
+  { x: 80, y: -450, w: 290, h: 380, r: -1.5 },
+  { x: 410, y: -400, w: 300, h: 400, r: 2.5 },
+  { x: -620, y: -20, w: 340, h: 250, r: 1.5 },
+  { x: -230, y: -160, w: 300, h: 300, r: -2 },
+  { x: 610, y: 40, w: 220, h: 200, r: 3 },
+  { x: 130, y: -20, w: 300, h: 210, r: -1 },
+  { x: 440, y: 90, w: 250, h: 300, r: 1 },
+  { x: -600, y: 280, w: 320, h: 210, r: -1.5 },
+  { x: -230, y: 190, w: 300, h: 96, r: 0 },
+  { x: 100, y: 240, w: 280, h: 220, r: 2 },
+]
+
