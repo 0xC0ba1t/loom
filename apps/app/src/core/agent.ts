@@ -207,3 +207,32 @@ function extractJson(text: string): Payload | null {
   }
 }
 
+const validHex = (v: unknown) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toUpperCase() : null)
+const rid = (n: number) => `a_${n}_${Math.random().toString(36).slice(2, 6)}`
+
+function compose(pieces: Piece[]): Item[] {
+  const items: Item[] = []
+  let slot = 0
+  const next = () => SLOTS[slot++ % SLOTS.length]!
+  for (const piece of pieces) {
+    if (piece.type === 'image') {
+      const key = piece.image in LIBRARY ? (piece.image as keyof typeof LIBRARY) : null
+      if (!key) continue
+      const p = next()
+      const ratio = PORTRAIT.has(key) ? 0.78 : 1.35
+      items.push({ id: rid(items.length), kind: 'image', x: p.x, y: p.y, w: p.w, h: Math.round(p.w / ratio), rotation: p.r, src: `lib:${key}`, alt: LIBRARY[key].alt, caption: piece.caption?.slice(0, 40) })
+    } else if (piece.type === 'note') {
+      const p = next()
+      const color = NOTE_COLORS.includes(piece.color as NoteColor) ? (piece.color as NoteColor) : 'butter'
+      items.push({ id: rid(items.length), kind: 'note', x: p.x, y: p.y - 40, w: 210, h: 190, rotation: p.r + (Math.random() > 0.5 ? 1.5 : -1.5), color, fontSize: 15, text: String(piece.text ?? '').slice(0, 220) })
+    } else if (piece.type === 'text') {
+      items.push({ id: rid(items.length), kind: 'text', x: -640, y: -520, w: 560, h: 80, rotation: 0, fontSize: 46, text: String(piece.text ?? 'A new idea').slice(0, 60) })
+    } else if (piece.type === 'palette') {
+      const colors = (piece.colors ?? []).map(validHex).filter((c): c is string => !!c).slice(0, 5)
+      if (colors.length < 3) continue
+      items.push({ id: rid(items.length), kind: 'swatch', x: -230, y: 340, w: 320, h: 100, rotation: 0, colors })
+    }
+  }
+  return items
+}
+
