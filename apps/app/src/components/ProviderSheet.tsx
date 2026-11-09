@@ -121,3 +121,22 @@ export function ProviderSheet({ visible, onClose, onSaved }: Props) {
   )
 }
 
+function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <AppText variant="label" tone="soft">
+        {label}
+      </AppText>
+      {children}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: { paddingHorizontal: 12, height: 34, borderRadius: radius.md, borderWidth: 1, borderColor: colors.lineStrong, alignItems: 'center', justifyContent: 'center' },
+  chipOn: { backgroundColor: colors.walnut, borderColor: colors.walnut },
+  mini: { paddingHorizontal: 8, height: 26, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  input: { minHeight: 44, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.lineStrong, backgroundColor: colors.mount, paddingHorizontal: 12, fontFamily: font.regular, fontSize: 15, color: colors.ink },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+})
