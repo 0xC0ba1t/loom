@@ -129,3 +129,17 @@ async function createWindow() {
   }
 }
 
+app.whenReady().then(() => {
+  void createWindow()
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) void createWindow()
+  })
+})
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit()
+})
+
+app.on('before-quit', () => {
+  server?.close()
+})
