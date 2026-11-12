@@ -80,3 +80,52 @@ function startStaticServer() {
   })
 }
 
+let server = null
+
+async function createWindow() {
+  const window = new BrowserWindow({
+    width: 1440,
+    height: 920,
+    minWidth: 900,
+    minHeight: 620,
+    backgroundColor: '#2A2118',
+    title: 'Loom',
+    icon: path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
+    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
+    trafficLightPosition: { x: 18, y: 20 },
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  })
+
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+
+  try {
+    if (DEV_URL) {
+      await window.loadURL(DEV_URL)
+    } else {
+      const started = await startStaticServer()
+      server = started.server
+      await window.loadURL(started.url)
+    }
+  } catch (error) {
+    console.error('[loom desktop]', error)
+    await window.loadURL(
+      `data:text/html,${encodeURIComponent(
+        `<body style="font-family:sans-serif;background:#2A2118;color:#F3E9DA;padding:48px">
+          <h1>Loom needs a web build</h1>
+          <p>Run <code>bun run build:web</code> in the project root, then start the desktop app again.</p>
+          <p style="opacity:.6">${String(error)}</p>
+        </body>`,
+      )}`,
+    )
+  }
+}
+
