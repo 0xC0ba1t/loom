@@ -35,3 +35,48 @@ const MIME = {
   '.map': 'application/json',
 }
 
+function startStaticServer() {
+  return new Promise((resolve, reject) => {
+    if (!fs.existsSync(path.join(WEB_ROOT, 'index.html'))) {
+      reject(new Error(`No web build found at ${WEB_ROOT}. Run "bun run build:web" first.`))
+      return
+    }
+
+    const server = http.createServer((request, response) => {
+      const url = new URL(request.url || '/', 'http://localhost')
+      let filePath = path.join(WEB_ROOT, decodeURIComponent(url.pathname))
+
+      if (filePath !== WEB_ROOT && !filePath.startsWith(WEB_ROOT + path.sep)) {
+        response.writeHead(403).end('Forbidden')
+        return
+      }
+      if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+        filePath = path.join(filePath, 'index.html')
+      }
+      if (!fs.existsSync(filePath)) {
+        filePath = path.join(WEB_ROOT, 'index.html')
+      }
+
+      const body = fs.readFileSync(filePath)
+      response.writeHead(200, {
+        'Content-Type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream',
+        'Cache-Control': 'no-cache',
+      })
+      response.end(body)
+    })
+
+    // A fixed port keeps the page's origin the same on every launch, so the sign-in session (stored per
+    // origin) survives a restart. If something else has the port, fall back to any free one.
+    const PORT = 47321
+    const done = () => {
+      const address = server.address()
+      resolve({ server, url: `http://127.0.0.1:${address.port}` })
+    }
+    server.once('error', (error) => {
+      if (error.code === 'EADDRINUSE') server.listen(0, '127.0.0.1', done)
+      else reject(error)
+    })
+    server.listen(PORT, '127.0.0.1', done)
+  })
+}
+
