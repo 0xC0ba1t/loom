@@ -31,3 +31,23 @@ One Expo (React Native + React Native Web) codebase ships Android, iOS, web and 
 - Identity: one design language on every target; only touch versus pointer ergonomics adapt. Satoshi is the bundled typeface (a binding existing asset).
 - Android, Electron and signed-in flows were never verified by the previous agent.
 
+## Brand Commitments
+
+- Name: Loom. Existing mark is a thread motif; keep the name, the owner is open to replacing the look.
+- The owner finds the current copy and tone reads as AI-generated. Copy must be plain, specific and human, not cute marketing lines.
+
+## Evidence on Hand
+
+- 17 bundled artwork pieces in assets/library/ used as the starter library and seed boards.
+- No testimonials, user counts, press or pricing exist; none may be invented.
+
+## Product Principles
+
+- Plain over clever: say what the thing does in the fewest ordinary words.
+- The canvas is the product; chrome stays out of its way.
+- Say where work lives (account or device) wherever it matters, without scare copy.
+- One identity across phone, browser and desktop.
+
+## Accessibility & Inclusion
+
+Honour reduced-motion on web. No further product-specific requirement established.
