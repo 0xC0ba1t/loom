@@ -140,3 +140,31 @@ components:
     rounded: "{rounded.lg}"
 ---
 
+# Design System: Loom
+
+## Overview
+
+**Creative North Star: "The Cork & Index Cards"**
+
+A board is a corkboard. The app is a dark walnut frame around a cork surface; pictures sit in white photo mounts, notes are ruled cream index cards, and everything is held on by push-pins, slightly rotated as if placed by hand. The shell recedes (walnut, warm light text) so the pinned work is the brightest and most colorful thing on screen. Copy is plain sentence case and says where work lives (account or this device).
+
+Density is calm: one primary action per screen, generous cork between pieces, small corners like card stock. Depth comes from real paper-on-cork shadows with offset and blur, never from borders alone. Colour carries state: one push-pin red marks the action, the selection and the pins themselves; everything else is neutral walnut, cork, paper and ink, with the sticky-note pastels reserved for user content.
+
+**Key Characteristics:**
+- Walnut shell, cork canvas with a faint dot grain and a darker cork frame
+- White photo mounts and ruled cream index cards with a red margin line
+- One accent, push-pin red, rare and structural
+- Satoshi throughout, ordinary sentence case, tight negative tracking on headings
+- Small card-stock corners (2-10px); nothing is a pill
+- Layered offset shadows, as paper resting on cork
+
+## Colors
+
+A warm, dark-and-earthy palette: walnut and cork as the room, paper and ink as the work, one red pin as the voice.
+
+### Primary
+- **Push-pin Red** (#D2382B): the primary button fill, pin heads, focused field border, selection, the index-card margin line (at 45% alpha) and text selection tint. Deep variant (#A92A20) is the primary button border, danger text and error state; the soft tint (#F6D9D4) is the selected/pressed wash.
+
+### Secondary
+- **Ballpoint Blue** (#1F3A8A): handwritten ink on index cards and note text where the canvas writes in blue.
+
