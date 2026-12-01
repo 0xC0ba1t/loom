@@ -255,3 +255,17 @@ Cork ground (#C8A27A) with a 14px radial dot grain in #B48D63 and an 8px #8A6540
 
 ## Do's and Don'ts
 
+### Do:
+- **Do** use push-pin red (#D2382B) only for the one primary action, selection, focus and pins.
+- **Do** give every raised element a shadow with offset and blur from the Pinned or Lifted vocabulary.
+- **Do** sit white mounts and cream cards on cork, and outlined controls on walnut.
+- **Do** keep corners between 2px and 10px, with 2px for card stock.
+- **Do** write in ordinary sentence case and say where work is saved (account or this device).
+- **Do** use Satoshi at the documented sizes; headings Bold with negative tracking.
+
+### Don't:
+- **Don't** use pills, large radii or fully rounded buttons.
+- **Don't** introduce a second accent colour beside the pin red.
+- **Don't** use zero-offset glows or hard offset-block shadows.
+- **Don't** reintroduce the cream-paper, serif, terracotta editorial look or a marketing-hero template.
+- **Don't** set uppercase tracked labels or kickers above headings.
