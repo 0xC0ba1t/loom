@@ -227,3 +227,31 @@ Card-stock corners: 2px on mounts and board cards, 4px on chips, 6px on buttons 
 
 ## Components
 
+### Buttons
+- **Shape:** gently squared (6px radius), 1px border, heights 40 / 46 / 52px.
+- **Primary:** Push-pin red fill, deep-red border, white Bold label. One per screen.
+- **Secondary:** transparent, ink label, 32% ink border, for paper surfaces. **On dark** is the same with parchment label and walnut hairline border for the shell.
+- **Quiet / Danger:** quiet is text only in Ink Soft; danger is transparent with a deep-red border and label.
+- **Press:** scales to 0.98 over the 120ms fast motion step. Loading swaps the label for a spinner in the label colour.
+
+### Chips
+- **Style:** transparent with a 1px hairline border, 4px radius, 26px tall, Meta text with optional 13px icon. Paper variant uses Ink Soft; onDark uses muted parchment.
+- **State:** informational labels only, not selectable filters.
+
+### Cards / Containers
+- **Board card:** white mount, 2px radius, 10px padding, Pinned shadow, a push-pin at top centre, a cork preview of the board's pieces above name (h3) and meta line.
+- **Index card:** cream (#FFFBEA), 2px radius, ruled lines and a red margin line, text indented 52px.
+- **Sheet:** index-card surface with the margin line, scrim `rgba(20,14,8,0.62)`.
+
+### Inputs / Fields
+- **Style:** white mount fill, 1.5px hairline-strong border, 6px radius, 46px minimum height, Satoshi Regular 16px.
+- **Focus:** border becomes push-pin red. **Error:** deep-red border and body-small danger message. Hints use body-small muted. Labels use label in the soft tone, above the field.
+
+### Navigation
+- Walnut top bar: wordmark left, small storage label (sync pill) and one red Add button right; the sync pill hides below 560px width. A left list of boards sits beside the canvas on wide screens.
+
+### Cork Canvas (signature)
+Cork ground (#C8A27A) with a 14px radial dot grain in #B48D63 and an 8px #8A6540 frame. Pictures sit in white mounts (about 6-7px padding), swatch strips in white mounts, and notes are pastel or cream cards, each rotated slightly and pinned with the Pin component.
+
+## Do's and Don'ts
+
