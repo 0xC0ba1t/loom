@@ -199,3 +199,31 @@ A warm, dark-and-earthy palette: walnut and cork as the room, paper and ink as t
 - **Label** (Medium, 13/17): field labels. Buttons use Bold at 15 (13.5 for small).
 - **Meta** (Medium, 12/16, tabular numerals): counts, timestamps, chips.
 
+### Named Rules
+**The Sentence Case Rule.** All text is ordinary sentence case, with no uppercase transforms and no tracked-out small labels. Hierarchy comes from size and weight.
+
+## Layout
+
+A walnut page holds a centred column capped at 1180px with 24px side padding. The board list is a grid of 1, 2 or 3 columns (below 680px, from 680px, from 1100px) with 22px padding on phones and 36px from 680px. Sign-in and account are single paper cards capped at 520px and 560px. The board screen switches to a wide layout above 780px width; sheets become a centred 540px panel above 720px and a bottom sheet below. The landing page is the board itself filling the viewport inside the cork frame, with an index-card headline panel (40% wide, max 520px, on wide screens; inset 16px on narrow).
+
+Spacing scale: 4, 8, 12, 16, 24, 32, 48, 72. Index-card content is indented 52px from the left so text clears the red margin line at x=30-34px. Controls are 40, 46 or 52px tall; touch targets for icon buttons are at least 36px with hit slop.
+
+## Elevation & Depth
+
+Hybrid: flat walnut shell, with physical shadows on everything that sits on the cork. Shadows always carry an offset and a blur, as paper resting on cork; there are no zero-offset glows and no borders standing in for depth.
+
+### Shadow Vocabulary
+- **Rest** (`0 1px 1px rgba(36,29,21,0.28), 0 2px 4px -1px rgba(36,29,21,0.22)`): small items and chips lifted slightly.
+- **Pinned** (`0 2px 2px rgba(36,29,21,0.26), 0 8px 14px -4px rgba(36,29,21,0.30)`): board cards, photo mounts, index cards on cork.
+- **Lifted** (`0 4px 6px rgba(20,14,8,0.30), 0 22px 40px -10px rgba(20,14,8,0.50)`): sheets, toasts, items being dragged.
+- **Pin** (`2px 4px 4px rgba(20,14,8,0.45)`): the cast shadow of a push-pin head.
+
+### Named Rules
+**The Offset Rule.** Every shadow has a downward offset and a blur, tinted dark walnut-brown rather than black. No shadow is a flat offset block or a centred glow.
+
+## Shapes
+
+Card-stock corners: 2px on mounts and board cards, 4px on chips, 6px on buttons and fields, 8px on desktop sheets, 10px on mobile sheet top corners. Nothing is a pill; the only circles are push-pins (18px) and avatars. Pieces on the canvas are rotated by a few degrees. Fields use a 1.5px border that goes red on focus and deep red on error; buttons and chips use 1px borders. Index cards carry horizontal rules (1px, 26px apart) and a vertical red margin line (1.5px).
+
+## Components
+
