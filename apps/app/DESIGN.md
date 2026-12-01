@@ -168,3 +168,34 @@ A warm, dark-and-earthy palette: walnut and cork as the room, paper and ink as t
 ### Secondary
 - **Ballpoint Blue** (#1F3A8A): handwritten ink on index cards and note text where the canvas writes in blue.
 
+### Neutral
+- **Dark Walnut** (#2A2118): the shell, every page background and top bar. Raised walnut (#382C20) lifts panels one step.
+- **Parchment Light** (#F3E9DA): text on walnut; muted at 68% alpha for secondary text; walnut hairline at 16% alpha for dividers and on-dark button borders.
+- **Cork** (#C8A27A): the canvas and board-preview ground. Cork Dark (#8A6540) is the 8px frame; Cork Dot (#B48D63) is the 14px radial dot grain.
+- **Index Card Cream** (#FFFBEA): note cards, sheets, sign-in and account cards. Card Rule Blue (#B9D3E8, 50% alpha) draws the ruled lines.
+- **Photo Mount White** (#FFFFFF): picture mounts, board cards, form fields.
+- **Ink** (#241D15), **Ink Soft** (#4A3F33), **Muted** (#6F6250), **Faint** (#8E7F6B): the four text tones on paper. Hairlines are ink at 16% and 32% alpha.
+- **Sticky pastels** (butter #F6E27A, blush #F3C6C9, sky #BFD8EE, mint #C4E2CC, lilac #D6CCEE): note colours chosen by the user. Success green (#2F6B4A) is the only other state colour.
+
+### Named Rules
+**The One Pin Rule.** Push-pin red is the only accent. It marks the single primary action, selection, focus and physical pins; never decoration, never a second accent beside it.
+
+**The Paper Stays On Cork Rule.** Paper colours (cream, white, pastels) appear only on the cork or on cards and sheets; the walnut shell holds outlined controls and light text, not filled paper.
+
+## Typography
+
+**Display / Body / Label Font:** Satoshi (weights Light, Regular, Medium, Bold, Black, Italic, loaded as weight-specific families)
+**Wordmark:** Satoshi Black with tracking of -4% of the size.
+
+**Character:** One geometric humanist sans throughout. Bold with tight negative tracking for headings, Regular for reading, Medium for labels and meta so small text holds up on paper and walnut.
+
+### Hierarchy
+- **Display** (Bold, 46/48, -1.4): the landing headline only.
+- **Headline h1** (Bold, 32/36, -0.8): screen titles.
+- **Headline h2** (Bold, 23/28, -0.4): sheet and section titles.
+- **Title h3** (Bold, 17/23, -0.2): board names, card titles.
+- **Body** (Regular, 15/22): paragraphs and note text.
+- **Body small** (Regular, 13.5/19): hints, errors, helper copy.
+- **Label** (Medium, 13/17): field labels. Buttons use Bold at 15 (13.5 for small).
+- **Meta** (Medium, 12/16, tabular numerals): counts, timestamps, chips.
+
