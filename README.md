@@ -61,3 +61,34 @@ behave exactly like the web. It is not part of the workspace install.
 
 ### Testing on a phone
 
+- **Expo Go / dev build:** run `bun run dev`, scan the QR code. Set `EXPO_PUBLIC_API_ORIGIN` to
+  `http://<computer-LAN-ip>:3001` (not `localhost`, which means the phone itself). If Expo Go does not
+  yet support this SDK, make a development build: `cd apps/app && bunx expo run:android`.
+- **Without a server:** leave `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` unset. The app runs as a guest with
+  boards saved on the device; only sign-in, sync and "Ideas" need the API.
+
+---
+
+## Configuration (one domain constant)
+
+The backend origin is declared **once**, in
+[`apps/app/src/core/config.ts`](apps/app/src/core/config.ts), and read from
+`EXPO_PUBLIC_API_ORIGIN`. On the web build served by Vercel it defaults to the page's own origin;
+native and desktop builds must set it. Every request is built from it:
+
+```ts
+export const API_ORIGIN = process.env.EXPO_PUBLIC_API_ORIGIN?.trim() || '…'
+export const API = `${API_ORIGIN}/api`
+export const ENDPOINTS = { boards: `${API}/boards`, … }
+```
+
+Nothing else hardcodes a hostname. To move backends, change the environment
+variable and rebuild.
+
+`apps/app/.env.example`:
+
+```sh
+EXPO_PUBLIC_API_ORIGIN=https://your-loom-backend.vercel.app
+EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
+```
+
