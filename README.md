@@ -92,3 +92,32 @@ EXPO_PUBLIC_API_ORIGIN=https://your-loom-backend.vercel.app
 EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
 ```
 
+Without a Clerk key the app runs in **guest mode only** and says so in the UI;
+boards, canvas, sheets and the landing site all work.
+
+---
+
+## Accounts, sync and guest sessions
+
+- **Guest** — boards are written to async storage (localStorage on web, native
+  storage on device), scoped to `guest`. Nothing is uploaded. No sync, no ideas.
+- **Signed in** — boards are scoped to the Clerk user id, pulled from the
+  backend on start, and pushed ~900 ms after edits settle. Each board carries a
+  revision; a stale write returns `409` and the client adopts the server copy.
+- Signing out drops the local copy of synced boards; they stay in the account.
+
+The store (and its sync effects) lives in
+[`apps/app/src/core/store.tsx`](apps/app/src/core/store.tsx). Camera moves never
+dirty a board, so panning does not cause sync traffic.
+
+### Clerk setup
+
+1. Create an application at [dashboard.clerk.com](https://dashboard.clerk.com) (a development instance is fine).
+2. Enable Email/password and Google (Apple too, if you target iOS). In development Clerk uses its own shared Google credentials, so Google works without extra setup.
+3. Add `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` to `apps/app/.env`.
+4. Add `CLERK_SECRET_KEY` to the Vercel project (never to the app) and to `.env` for `bun run api`.
+5. **Web:** add your web origin (for example `http://localhost:8081` and your Vercel URL) under Paths / allowed redirect URLs. Google sign-in returns to `/sso-callback`.
+6. **Android and iOS:** in Clerk's *Native applications* page, switch on the Native API, add the Android package and the redirect URL `loom://sso-callback`. Google sign-in uses the system browser and returns through that link, so it needs a development build (`bunx expo run:android`), not Expo Go.
+7. **Desktop (Electron):** email and password only. Google refuses to sign people in from inside an embedded window, so the button is replaced by a note. Sign in with Google in the web app or on your phone and the same account works here. The desktop app uses the fixed address `http://127.0.0.1:47321`, so add that to Clerk's allowed origins too.
+8. Clerk development instances ask new devices for an email code. Loom handles that step.
+
