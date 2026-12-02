@@ -121,3 +121,31 @@ dirty a board, so panning does not cause sync traffic.
 7. **Desktop (Electron):** email and password only. Google refuses to sign people in from inside an embedded window, so the button is replaced by a note. Sign in with Google in the web app or on your phone and the same account works here. The desktop app uses the fixed address `http://127.0.0.1:47321`, so add that to Clerk's allowed origins too.
 8. Clerk development instances ask new devices for an email code. Loom handles that step.
 
+Native sessions are cached with `expo-secure-store` (Keychain / Keystore); web
+sessions use Clerk's cookie. Sign-in supports password, email-code
+verification on sign-up, and Google/Apple OAuth.
+
+---
+
+## Backend (Vercel)
+
+```
+api/health.ts        GET  configuration + liveness
+api/boards/index.ts  GET  list boards for the verified user
+api/boards/[id].ts   PUT  upsert with baseRev conflict check
+                     DEL  delete
+server/dev.ts        local server for all of the above (bun run api)
+```
+
+- **Auth**: `@clerk/backend` `verifyToken` on the Authorization header. The user
+  id comes from the verified token, never from the request body.
+- **Data**: Postgres over HTTP (`@neondatabase/serverless`). Boards are stored
+  as JSONB with an integer revision, scoped by `user_id`.
+- **Ideas (AI)**: bring your own provider. The app calls the provider you choose directly from
+  the device with the key you paste (OpenAI, Anthropic, Gemini, OpenRouter, Groq, Ollama or any
+  OpenAI-compatible URL). The key is stored on the device (Android keystore / browser storage) and
+  never reaches Loom's server. Some providers block calls made from a web page (CORS); the Android
+  and desktop apps are not affected.
+
+Environment variables for the Vercel project (see `.env.example`):
+
