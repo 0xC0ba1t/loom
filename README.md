@@ -32,3 +32,32 @@ One codebase, four surfaces:
 | iOS         | Expo / React Native (needs a Mac)       | `cd apps/app && bun run ios` |
 | Desktop     | Electron serving the exported web build | `bun run desktop`    |
 
+---
+
+## Run it
+
+```sh
+bun install
+bun run api            # local API on http://localhost:3001 (same handlers Vercel runs)
+bun run web            # web app on http://localhost:8081
+bun run dev            # Expo dev server for a phone (scan the QR code)
+bun run android        # Android emulator or a USB-connected phone
+bun run typecheck      # app + backend
+```
+
+Put `EXPO_PUBLIC_API_ORIGIN=http://localhost:3001` in `apps/app/.env` first (see `apps/app/.env.example`).
+
+Desktop (Electron):
+
+```sh
+cd desktop && bun install && cd ..     # once; downloads Electron
+bun run build:web                      # export the web app (bake in EXPO_PUBLIC_API_ORIGIN)
+bun run desktop                        # or: LOOM_WEB_URL=http://localhost:8081 bun run desktop
+bun run desktop:pack                   # installers via electron-builder
+```
+
+The desktop shell serves the static export over loopback, so client routes and hashed assets
+behave exactly like the web. It is not part of the workspace install.
+
+### Testing on a phone
+
