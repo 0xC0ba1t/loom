@@ -149,3 +149,45 @@ server/dev.ts        local server for all of the above (bun run api)
 
 Environment variables for the Vercel project (see `.env.example`):
 
+```
+CLERK_SECRET_KEY
+DATABASE_URL
+```
+
+Then create the tables once:
+
+```sh
+psql "$DATABASE_URL" -f server/schema.sql
+```
+
+Deploy: import the repo into Vercel. `vercel.json` builds the Expo web export
+into `apps/app/dist` and serves it, with `/api/*` handled by the functions and a
+SPA rewrite for everything else. Point `EXPO_PUBLIC_API_ORIGIN` at that
+deployment, and set the same `EXPO_PUBLIC_*` values in the Vercel build
+environment.
+
+---
+
+## Design
+
+A corkboard. Dark walnut shell, a cork canvas, white photo mounts, ruled index cards
+written in ballpoint blue, and one push-pin red for the main action and selection.
+Tokens are in `apps/app/src/core/theme.ts`; the product and design context is in
+`apps/app/PRODUCT.md` (and `DESIGN.md` once documented).
+
+- **Type**: Satoshi at every level, bundled for native through `expo-font` and loaded from
+  `/fonts/*.woff2` on web. Ordinary sentence case, plain copy.
+- **Icons**: a custom set in `src/components/Icon.tsx` drawn on a 24px grid.
+- **Motion**: presses scale slightly; sheets slide up. Reduced motion is honoured on web.
+- **Canvas**: a 9000-unit world with an origin offset, so items stay inside real view bounds on
+  Android. Pan, pinch, wheel zoom, hit-testing that respects rotation, draft positions during
+  drags, and camera persistence on gesture end.
+
+---
+
+## Fonts
+
+Satoshi is © Indian Type Foundry, distributed by
+[Fontshare](https://www.fontshare.com/fonts/satoshi) under the ITF Free Font
+License — free for personal and commercial use. Keep the license with the
+project if you redistribute the app.
