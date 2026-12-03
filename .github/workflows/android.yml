@@ -1,0 +1,80 @@
+name: Android APK
+
+# Builds an installable Android app on GitHub's servers. Nothing to install locally.
+#
+# Run it: GitHub -> Actions -> "Android APK" -> Run workflow. When it finishes, open the run and
+# download the artifact (a zip holding the .apk), unzip it, and install the .apk on your phone.
+#
+# development: the dev client. Open it, then start Metro on your PC (bunx expo start --dev-client).
+# standalone:  the app with its JavaScript inside. Works on its own, no PC needed.
+#
+# Both are signed with Expo's debug key, which is fine for installing on your own devices.
+# The public values (API address, Clerk publishable key) come from apps/app/eas.json.
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: Which build
+        type: choice
+        default: standalone
+        options:
+          - standalone
+          - development
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Load the public app settings from eas.json
+        run: |
+          node -e '
+            const env = require("./apps/app/eas.json").build.development.env || {};
+            require("fs").appendFileSync(process.env.GITHUB_ENV, Object.entries(env).map(([k, v]) => `${k}=${v}`).join("\n") + "\n");
+          '
+
+      - name: Generate the native Android project
+        working-directory: apps/app
+        run: bunx expo prebuild --platform android --no-install
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build the APK
+        working-directory: apps/app/android
+        env:
+          GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false
+        run: |
+          if [ "${{ inputs.variant }}" = "development" ]; then
+            ./gradlew assembleDebug --no-daemon
+          else
+            ./gradlew assembleRelease --no-daemon
+          fi
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: loom-${{ inputs.variant }}-apk
+          path: apps/app/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 14

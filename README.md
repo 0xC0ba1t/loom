@@ -59,6 +59,15 @@ bun run desktop:pack                   # installers via electron-builder
 The desktop shell serves the static export over loopback, so client routes and hashed assets
 behave exactly like the web. It is not part of the workspace install.
 
+### Android app without installing anything (GitHub Actions)
+
+`.github/workflows/android.yml` builds the Android app on GitHub's servers. Push the repo, open
+**Actions -> Android APK -> Run workflow**, choose `standalone` (works by itself) or `development`
+(dev client, needs `bunx expo start --dev-client` on your PC), wait for it to finish, then download the
+artifact, unzip it and install the `.apk` on the phone. The public settings (API address, Clerk
+publishable key) are read from `apps/app/eas.json`. For Google sign-in add the redirect URL
+`loom://sso-callback` and the package `app.loom.moodboards` in Clerk's Native applications page.
+
 ### Testing on a phone
 
 - **Expo Go / dev build:** run `bun run dev`, scan the QR code. Set `EXPO_PUBLIC_API_ORIGIN` to
