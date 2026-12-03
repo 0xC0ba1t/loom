@@ -45,3 +45,17 @@ export function lastSegment(request: Request) {
   const segments = new URL(request.url).pathname.split('/').filter(Boolean)
   return decodeURIComponent(segments[segments.length - 1] ?? '')
 }
+
+/**
+ * A plain-words reason for a database failure, safe to show the signed-in owner of the data.
+ * Missing table and unreachable database are the two common ones.
+ */
+export function dbProblem(error: unknown): string {
+  const text = error instanceof Error ? error.message : String(error)
+  if (/relation .*loom_boards.* does not exist|does not exist/i.test(text)) {
+    return 'The loom_boards table does not exist in this database. Run server/schema.sql in the SQL editor of the same database (and branch) that DATABASE_URL points to.'
+  }
+  if (/password authentication|authentication failed|role .* does not exist/i.test(text)) return 'The database refused the login in DATABASE_URL. Copy the connection string again.'
+  if (/fetch failed|ENOTFOUND|ECONNREFUSED|timeout|connect/i.test(text)) return 'The backend could not reach the database. Check DATABASE_URL is the Neon connection string.'
+  return `Database error: ${text.slice(0, 160)}`
+}

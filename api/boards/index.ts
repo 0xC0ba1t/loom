@@ -1,6 +1,6 @@
 import { authenticate } from '../../server/auth'
 import { dbConfigured, listBoards } from '../../server/db'
-import { fail, json, method, preflight } from '../../server/http'
+import { dbProblem, fail, json, method, preflight } from '../../server/http'
 
 async function handler(request: Request) {
   if (method(request) === 'OPTIONS') return preflight()
@@ -17,7 +17,7 @@ async function handler(request: Request) {
     return json({ boards })
   } catch (error) {
     console.error('[loom] listBoards failed', error)
-    return fail('Could not load your boards. The database may not be migrated yet.', 500)
+    return fail(dbProblem(error), 500)
   }
 }
 

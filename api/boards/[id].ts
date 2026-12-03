@@ -1,6 +1,6 @@
 import { authenticate } from '../../server/auth'
 import { dbConfigured, deleteBoard, getBoard, saveBoard } from '../../server/db'
-import { fail, json, lastSegment, method, preflight, readJson } from '../../server/http'
+import { dbProblem, fail, json, lastSegment, method, preflight, readJson } from '../../server/http'
 import type { Board, NoteColor } from '../../server/types'
 
 const num = (v: unknown, min: number, max: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(Math.max(v, min), max) : undefined)
@@ -143,7 +143,7 @@ async function handler(request: Request) {
     return fail('Method not allowed.', 405)
   } catch (error) {
     console.error('[loom] board request failed', verb, id, error)
-    return fail('Could not save that board right now.', 500)
+    return fail(dbProblem(error), 500)
   }
 }
 
