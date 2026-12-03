@@ -6,6 +6,7 @@ import { useEffect } from 'react'
 import { Platform } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { Analytics } from '@vercel/analytics/react'
 
 import { ToastProvider } from '../components/Toast'
 import { AuthProvider } from '../core/auth'
@@ -60,6 +61,7 @@ export default function RootLayout() {
                 <Stack.Screen name="sso-callback" />
                 <Stack.Screen name="account" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
               </Stack>
+              {Platform.OS === 'web' && <Analytics />}
             </ToastProvider>
             </TutorialProvider>
             </A11yProvider>
